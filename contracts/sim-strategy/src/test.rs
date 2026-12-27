@@ -133,3 +133,16 @@ fn new_money_earns_nothing_for_the_past() {
     w.client().deposit(&vault, &999);
     assert_eq!(w.client().balance(&vault), 1_000);
 }
+
+#[test]
+fn yield_too_small_to_pay_out_is_not_lost() {
+    let w = world();
+    let vault = w.holder(10);
+    w.client().deposit(&vault, &10);
+    // Each second earns a tenth of a unit. Looking often must not reset the clock.
+    for _ in 0..10 {
+        w.sleep(1);
+        w.client().balance(&vault);
+    }
+    assert_eq!(w.client().balance(&vault), 11);
+}

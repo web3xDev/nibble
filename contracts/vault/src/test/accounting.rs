@@ -157,3 +157,13 @@ fn even_the_smallest_share_survives_frequent_accruals() {
     let fair = (w.state().total_yield - earned) * 95 / 100 / 100;
     assert!(fair > 0 && w.credit(&w.bob) - credit >= fair * 98 / 100);
 }
+
+#[test]
+fn a_removed_agent_leaves_its_latest_yield_to_the_owner() {
+    let w = World::new();
+    w.sleep(10_000);
+    w.as_owner::<()>("remove_agent", w.args((&w.alice.address,))).unwrap();
+    // Yield from before the removal is split by the weights of that time.
+    assert!(w.state().unallocated > 0);
+    assert_eq!(w.credit(&w.bob) * 6 / 4, w.state().unallocated);
+}

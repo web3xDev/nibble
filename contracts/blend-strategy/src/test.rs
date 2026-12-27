@@ -278,3 +278,18 @@ fn a_vault_on_blend_keeps_its_principal_despite_rounding() {
         assert_eq!(w.tokens(&owner), principal);
     }
 }
+
+#[test]
+fn positions_stay_on_the_ledger() {
+    use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
+    let w = world();
+    let vault = w.vault(1_000);
+    let ttl = w.env.as_contract(&w.strategy, || {
+        let storage = w.env.storage();
+        (
+            storage.instance().get_ttl(),
+            storage.persistent().get_ttl(&DataKey::Shares(vault.clone())),
+        )
+    });
+    assert_eq!(ttl, (TTL_MAX, TTL_MAX));
+}

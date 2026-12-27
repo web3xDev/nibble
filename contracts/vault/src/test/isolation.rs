@@ -72,7 +72,7 @@ fn every_change_is_announced() {
 
 #[test]
 fn a_vault_in_use_stays_on_the_ledger() {
-    use soroban_sdk::testutils::storage::Instance as _;
+    use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
     let w = World::new();
     let ttl = || w.env.as_contract(&w.vault, || w.env.storage().instance().get_ttl());
     let nearly_all = ttl() - 1_000;
@@ -80,4 +80,13 @@ fn a_vault_in_use_stays_on_the_ledger() {
     assert_eq!(ttl(), 1_000);
     w.client().accrue();
     assert_eq!(ttl(), TTL_MAX);
+
+    w.env.ledger().with_mut(|l| l.min_persistent_entry_ttl = 1_000);
+    w.earn();
+    let channel = w.open(&w.alice, &w.shop, ONE, 1).unwrap();
+    let key = DataKey::Channel(channel);
+    let record = w
+        .env
+        .as_contract(&w.vault, || w.env.storage().persistent().get_ttl(&key));
+    assert_eq!(record, TTL_MAX);
 }
