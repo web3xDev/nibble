@@ -1,0 +1,12 @@
+target/
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+test_snapshots/
+.keys/
+__pycache__/
+*.db
+*.db-shm
+*.db-wal

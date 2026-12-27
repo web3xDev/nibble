@@ -1,0 +1,9 @@
+Nibble
+Copyright 2026 web3xDev
+
+This repository includes unmodified third-party files:
+
+- vendor/channel.wasm: Stellar's one-way-channel contract, Apache License 2.0
+  https://github.com/stellar-experimental/one-way-channel
+- vendor/stellar-mpp-59a6c8d.tgz: Stellar MPP SDK, MIT License
+  https://github.com/stellar/stellar-mpp-sdk

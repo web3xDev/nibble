@@ -1,0 +1,21 @@
+{
+  "name": "nibble",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*", "services/*", "examples"],
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "build:contracts": "stellar contract build",
+    "test:contracts": "stellar contract build && cargo test",
+    "test:mutations": "python3 scripts/mutation-test.py && python3 scripts/mutation-test-ts.py",
+    "test": "node --disable-warning=ExperimentalWarning --test 'packages/*/test/*.test.ts'",
+    "demo": "node --disable-warning=ExperimentalWarning examples/demo.ts",
+    "test:testnet": "node --disable-warning=ExperimentalWarning examples/testnet-checks.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "typescript": "^5.9.0"
+  },
+  "overrides": { "viem": "2.57.3" }
+}
