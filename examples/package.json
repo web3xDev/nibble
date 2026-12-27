@@ -1,0 +1,12 @@
+{
+  "name": "@nibble/examples",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@hono/node-server": "^1.19.0",
+    "@nibble/agent": "*",
+    "@nibble/core": "*",
+    "@nibble/prices": "*",
+    "@stellar/stellar-sdk": "17.4.0"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "@nibble/prices",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": { "@hono/node-server": "^1.19.0", "@nibble/core": "*", "@nibble/merchant": "*", "hono": "^4.10.0" }
+}
