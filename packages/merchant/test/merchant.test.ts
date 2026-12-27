@@ -31,6 +31,8 @@ function openShop(options: Partial<MerchantOptions> = {}) {
 beforeEach(() => {
   chain.channels.clear()
   chain.online = true
+  chain.failOnLedger = false
+  chain.delayMs = 0
   store = sqliteStore(':memory:')
   merchant = openShop()
 })
@@ -207,6 +209,124 @@ test('a restart neither forgets payments nor accepts old ones', async () => {
   assert.equal((await ask(agent.channel, credential)).paid, false)
   assert.equal((await pay(agent)).paid, true)
   assert.equal(await signedTotal(agent.channel), '20000')
+})
+
+/** Runs a check as if half a minute had passed, when channels are read again. */
+async function later(check: () => Promise<unknown>) {
+  const realNow = Date.now
+  const now = Date.now() + 31_000
+  Date.now = () => now
+  try {
+    await check()
+  } finally {
+    Date.now = realNow
+  }
+}
+
+const askToClose = ({ key, channel }: Customer) => {
+  const timestamp = Date.now()
+  const signature = Buffer.from(key.sign(closeRequestMessage(channel, timestamp))).toString('hex')
+  const body = JSON.stringify({ channel, timestamp, signature })
+  return merchant.handleClose(new Request(URL_, { method: 'POST', body }))
+}
+
+test('asking to close while the first payments arrive does not make them free', async () => {
+  const agent = customer()
+  const payments: string[] = []
+  for (let i = 1n; i <= 10n; i++) {
+    const { response } = await ask(agent.channel)
+    payments.push(await agent.client.createCredential(response, { cumulativeAmount: String(i * UNITS) }))
+  }
+  chain.delayMs = 40
+  const paying = payments.map((payment) => ask(agent.channel, payment))
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  await askToClose(agent)
+  const served = (await Promise.all(paying)).filter((result) => result.paid).length
+  chain.delayMs = 0
+  assert.ok(served > 0)
+  const state = chain.channels.get(agent.channel)!
+  state.closesAt = LEDGER + 60
+  await later(() => merchant.watch())
+  assert.equal(state.withdrawn, BigInt(served) * UNITS)
+})
+
+test('a channel without payments can still be used after a close request', async () => {
+  const agent = customer()
+  await ask(agent.channel)
+  assert.deepEqual(await (await askToClose(agent)).json(), { hash: null })
+  assert.equal((await pay(agent)).paid, true)
+})
+
+test('a start while the chain is unreachable does not lose sight of channels', async () => {
+  const agent = customer()
+  await pay(agent)
+  merchant = openShop()
+  chain.online = false
+  await merchant.start()
+  merchant.stop()
+  chain.online = true
+  const state = chain.channels.get(agent.channel)!
+  state.closesAt = LEDGER + 60
+  await merchant.watch()
+  assert.equal(state.withdrawn, UNITS)
+})
+
+test('collecting offers enough to get through a busy network', async () => {
+  const agent = customer()
+  await pay(agent)
+  await askToClose(agent)
+  // The same as every vault transaction. The minimum of 100 gets stuck when testnet is busy.
+  assert.ok(chain.fees.get(shop.publicKey())! >= 1_000_000)
+})
+
+test('money that was refunded first is not reported as collected', async () => {
+  const collected: string[] = []
+  merchant = openShop({ onEvent: (event) => event.type === 'closed' && collected.push(event.collected) })
+  const agent = customer()
+  await pay(agent)
+  Object.assign(chain.channels.get(agent.channel)!, { balance: 0n, closesAt: LEDGER })
+  await later(() => merchant.watch())
+  assert.deepEqual(collected, ['0'])
+})
+
+test('a transaction that fails on the ledger does not count as collected', async () => {
+  const agent = customer()
+  await pay(agent)
+  chain.failOnLedger = true
+  assert.equal((await askToClose(agent)).status, 502)
+  chain.failOnLedger = false
+  await merchant.watch()
+  assert.equal(chain.channels.get(agent.channel)!.withdrawn, UNITS)
+})
+
+test('a started merchant collects on its own', async (t) => {
+  const agent = customer()
+  await pay(agent)
+  chain.channels.get(agent.channel)!.closesAt = LEDGER + 60
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  merchant = openShop()
+  await merchant.start()
+  t.mock.timers.tick(10_000)
+  t.mock.timers.reset()
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  merchant.stop()
+  assert.equal(chain.channels.get(agent.channel)!.withdrawn, UNITS)
+})
+
+test('paying keeps a channel from becoming idle', async () => {
+  merchant = openShop({ idleMs: 40_000 })
+  const agent = customer()
+  await pay(agent)
+  await later(() => pay(agent))
+  const realNow = Date.now
+  const now = Date.now() + 45_000
+  Date.now = () => now
+  try {
+    await merchant.watch()
+  } finally {
+    Date.now = realNow
+  }
+  assert.equal(chain.channels.get(agent.channel)!.withdrawn, 0n)
 })
 
 test('payments do not wait for the chain', async () => {

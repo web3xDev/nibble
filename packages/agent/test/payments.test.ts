@@ -111,7 +111,7 @@ test('a merchant that takes the payment and claims an empty channel gets nothing
   const agent = connect()
   await assert.rejects(agent.fetch(QUOTE), PaymentRefusedError)
   assert.deepEqual([await signed(), agent.spent], [UNITS, '0.001'])
-  assert.equal(vault.calls.filter((method) => method === 'top_up').length, 1)
+  assert.deepEqual(vault.calls, ['open_channel'])
 })
 
 test('the price in the payment request counts, not the advertised one', async () => {
@@ -132,6 +132,27 @@ test('an agent only signs for its own channel', async () => {
   const agent = connect()
   await assert.rejects(agent.fetch(QUOTE), /mismatch/)
   assert.equal(agent.spent, '0')
+})
+
+test('a site that is not the merchant cannot spend the budget there', async () => {
+  // Passes the real shop's demands on, and would keep what the shop delivers.
+  const elsewhere = connect({ merchants: { [SHOP]: Keypair.random().publicKey() } })
+  await assert.rejects(elsewhere.fetch(QUOTE), { name: 'PaymentRefusedError', message: /recipient/ })
+  const unknown = connect({ merchants: {} })
+  await assert.rejects(unknown.fetch(QUOTE), { name: 'PaymentRefusedError', message: /recipient/ })
+  assert.deepEqual(vault.calls, [])
+  assert.equal((await connect({ merchants: { [SHOP]: shop.publicKey() } }).fetch(QUOTE)).status, 200)
+})
+
+test('claiming an empty channel does not move the whole budget into it', async () => {
+  serve = async (request) => {
+    const { terms } = (await (await sell(new Request(QUOTE))).json()) as { terms: object }
+    const error = request.headers.has('X-Channel') ? 'channel_exhausted' : 'channel_required'
+    return Response.json({ error, detail: '', terms }, { status: 402 })
+  }
+  const agent = connect()
+  for (let i = 0; i < 5; i++) await assert.rejects(agent.fetch(QUOTE), PaymentRefusedError)
+  assert.deepEqual(vault.calls, ['open_channel'])
 })
 
 test('payments never follow a redirect', async () => {

@@ -122,3 +122,14 @@ fn positions_stay_on_the_ledger() {
     });
     assert_eq!(ttl, (TTL_MAX, TTL_MAX));
 }
+
+#[test]
+fn new_money_earns_nothing_for_the_past() {
+    let w = world();
+    let vault = w.holder(1_000);
+    w.client().deposit(&vault, &1);
+    // Too little and too short to earn a single unit.
+    w.sleep(50);
+    w.client().deposit(&vault, &999);
+    assert_eq!(w.client().balance(&vault), 1_000);
+}

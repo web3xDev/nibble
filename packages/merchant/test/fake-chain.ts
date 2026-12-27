@@ -78,6 +78,12 @@ export class FakeChain {
   online = true
   /** Makes the network refuse every transaction. */
   failSends = false
+  /** Makes transactions fail after they were accepted. */
+  failOnLedger = false
+  /** How long every answer takes. */
+  delayMs = 0
+  /** The highest fee each account offered, in stroops. */
+  readonly fees = new Map<string, number>()
   /** The most transactions each account had waiting for confirmation at once. */
   readonly maxUnconfirmed = new Map<string, number>()
   readonly #unconfirmed = new Map<string, number>()
@@ -89,6 +95,7 @@ export class FakeChain {
       const request = new Request(input, init)
       if (!request.url.startsWith(testnet.rpcUrl)) return this.#realFetch(request)
       this.requests++
+      if (this.delayMs) await new Promise((resolve) => setTimeout(resolve, this.delayMs))
       if (!this.online) throw new Error('offline')
       const { id, method, params } = (await request.json()) as any
       return Response.json({ jsonrpc: '2.0', id, result: this.#answer(method, params) })
@@ -128,15 +135,17 @@ export class FakeChain {
       const hash = Buffer.from(transaction.hash()).toString('hex')
       if (this.failSends) return { status: 'TRY_AGAIN_LATER', hash, latestLedger: LEDGER, latestLedgerCloseTime: '1' }
       this.sent.push(call)
+      this.fees.set(call.source, Number(transaction.fee))
       const waiting = (this.#unconfirmed.get(call.source) ?? 0) + 1
       this.#unconfirmed.set(call.source, waiting)
       this.maxUnconfirmed.set(call.source, Math.max(waiting, this.maxUnconfirmed.get(call.source) ?? 0))
-      this.#results.set(hash, { envelopeXdr: params.transaction, source: call.source, value: this.#run(call) })
+      this.#results.set(hash, { envelopeXdr: params.transaction, source: call.source, value: this.failOnLedger ? undefined : this.#run(call) })
       return { status: 'PENDING', hash, latestLedger: LEDGER, latestLedgerCloseTime: '1' }
     }
     if (method === 'getTransaction') {
       const { envelopeXdr, source, value } = this.#results.get(params.hash)!
       this.#unconfirmed.set(source, 0)
+      if (!value) return { status: 'FAILED', latestLedger: LEDGER, latestLedgerCloseTime: '1', oldestLedger: 1, oldestLedgerCloseTime: '1' }
       const meta = {
         v4: {
           ext: 'v0',
@@ -167,7 +176,7 @@ export class FakeChain {
     throw new Error(`Unexpected RPC method ${method}`)
   }
 
-  readonly #results = new Map<string, { envelopeXdr: string; source: string; value: xdr.ScVal }>()
+  readonly #results = new Map<string, { envelopeXdr: string; source: string; value: xdr.ScVal | undefined }>()
 
   /** Only `commit` calls may change anything. Unknown calls are errors, not guesses. */
   #run(call: Call): xdr.ScVal {
