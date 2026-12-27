@@ -145,21 +145,20 @@ export class FakeChain {
     if (method === 'getTransaction') {
       const { envelopeXdr, source, value } = this.#results.get(params.hash)!
       this.#unconfirmed.set(source, 0)
-      if (!value) return { status: 'FAILED', latestLedger: LEDGER, latestLedgerCloseTime: '1', oldestLedger: 1, oldestLedgerCloseTime: '1' }
       const meta = {
         v4: {
           ext: 'v0',
           tx_changes_before: [],
           operations: [],
           tx_changes_after: [],
-          soroban_meta: { ext: 'v0', return_value: JSON.parse(JSON.stringify(value)) },
+          soroban_meta: { ext: 'v0', return_value: JSON.parse(JSON.stringify(value ?? nothing)) },
           events: [],
           diagnostic_events: [],
         },
       }
-      const result = { fee_charged: '1', result: { tx_success: [] }, ext: 'v0' }
+      const result = { fee_charged: '1', result: value ? { tx_success: [] } : { tx_failed: [] }, ext: 'v0' }
       return {
-        status: 'SUCCESS',
+        status: value ? 'SUCCESS' : 'FAILED',
         latestLedger: LEDGER,
         latestLedgerCloseTime: '1',
         oldestLedger: 1,

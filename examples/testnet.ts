@@ -7,7 +7,7 @@ import { Asset, Keypair, Operation, TransactionBuilder, rpc } from '@stellar/ste
 export type Deployment = {
   factory: string
   platform: string
-  blend: { strategy: string; token: string; pool: string; vault: string }
+  blend: { strategy: string; token: string; pool: string; vault?: string }
   demo: { strategy: string; token: string; asset: string; faucet: string }
 }
 

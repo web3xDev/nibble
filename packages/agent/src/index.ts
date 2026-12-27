@@ -25,6 +25,12 @@ export type AgentOptions = {
   secret: string
   /** Highest price accepted for one request. */
   maxPrice: string
+  /**
+   * The account each site is paid at, as `{ 'https://shop.example': 'G...' }`.
+   * Any other site is refused. Without this, the vault still pays approved
+   * merchants only, but a dishonest site can pose as one of them.
+   */
+  merchants?: Record<string, string>
   /** Yield moved into a channel at a time. Smaller amounts leave less waiting there. */
   channelSize?: string
   /** Remembers channels and signed totals. Use `sqliteStore` so a restart can keep using them. */
@@ -186,7 +192,6 @@ export class Agent {
     const template = new Request(url, init)
     let authorization: string | undefined
     let price = 0n
-    let toppedUp = false
 
     for (let step = 0; step < MAX_STEPS; step++) {
       const connection = this.#connections.get(origin)
@@ -210,10 +215,9 @@ export class Agent {
       const refusal = await readRefusal(response)
       if (!refusal) return response
       this.#checkTerms(refusal.terms, origin)
-      if (refusal.error === 'channel_exhausted' && connection && !toppedUp) {
+      if (refusal.error === 'channel_exhausted' && connection) {
         // The same signature is sent again once the channel can cover it.
-        await this.#topUp(connection, toUnits(refusal.terms.price))
-        toppedUp = true
+        await this.#topUp(connection, toUnits(refusal.terms.price), authorization !== undefined)
       } else if (refusal.error === 'channel_required' && !connection) {
         await this.#connect(origin, refusal.terms)
       } else if (refusal.error === 'channel_closed' && connection && !authorization) {
@@ -245,6 +249,10 @@ export class Agent {
   #checkTerms(terms: PaymentTerms, origin: string): void {
     if (terms.network !== this.#options.network.id) throw new PaymentRefusedError(`Wrong network: ${terms.network}`)
     if (new URL(terms.closeUrl).origin !== origin) throw new PaymentRefusedError('The close URL is on another site')
+    const { merchants } = this.#options
+    if (merchants && merchants[origin] !== terms.recipient) {
+      throw new PaymentRefusedError(`${origin} asks to pay a recipient that is not configured for it`)
+    }
     this.#checkAffordable(toUnits(terms.price))
   }
 
@@ -287,7 +295,12 @@ export class Agent {
     return !(await this.#askToClose(channel, terms))
   }
 
-  async #topUp(connection: Connection, price: bigint): Promise<void> {
+  async #topUp(connection: Connection, price: bigint, signed: boolean): Promise<void> {
+    const state = await readChannel(this.#options.network, connection.channel)
+    const total = (await this.#signedTotal(connection.channel)) ?? 0n
+    if (state && total + (signed ? 0n : price) <= state.deposit) {
+      throw new PaymentRefusedError('The merchant claims that the channel is empty, but it is not')
+    }
     const amount = await this.#nextFunding(price)
     const { hash } = await budgetErrors(() => this.vault.topUp(connection.channel, amount))
     this.#emit({ type: 'channel_topped_up', channel: connection.channel, amount: fromUnits(amount), hash })

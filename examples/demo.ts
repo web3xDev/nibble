@@ -84,12 +84,13 @@ shopServer.stop()
 process.exit(returned === PRINCIPAL ? 0 : 1)
 
 function connect(name: string, account: Account): Agent {
+  const merchants = { [shopServer.url]: shop.address }
   const onEvent = (event: AgentEvent) => {
     if (event.type === 'channel_opened') {
       console.log(`${name} opened a channel with ${event.amount}  ${dim(explorer('tx', event.hash))}`)
     }
   }
-  return connectAgent({ vault: vault.address, secret: account.secret, maxPrice: '0.001', onEvent })
+  return connectAgent({ vault: vault.address, secret: account.secret, maxPrice: '0.001', merchants, onEvent })
 }
 
 async function buyQuotes(name: string, agent: Agent, pair: string, count: number): Promise<void> {

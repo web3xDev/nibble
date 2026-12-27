@@ -1,7 +1,17 @@
-import { CHANNEL_WASM_HASH, closeRequestMessage, fromUnits, readChannel, testnet, toUnits } from '@nibble/core'
+import {
+  CHANNEL_WASM_HASH,
+  arg,
+  closeRequestMessage,
+  fromUnits,
+  keypairSigner,
+  readChannel,
+  send,
+  testnet,
+  toUnits,
+} from '@nibble/core'
 import type { ChannelState, Network } from '@nibble/core'
 import type { Store } from '@nibble/core/store'
-import { Mppx, closeWithLatestCommitment, stellar } from '@stellar/mpp/channel/server'
+import { Mppx, stellar } from '@stellar/mpp/channel/server'
 import { Keypair } from '@stellar/stellar-sdk'
 import { Credential } from 'mppx'
 
@@ -70,6 +80,9 @@ type Session = {
   closing?: Promise<string | null>
 }
 
+/** What the MPP SDK stores for the latest payment of a channel. */
+type SignedTotal = { amount: string; signature: string; closing?: boolean }
+
 class Rejected extends Error {}
 
 /**
@@ -84,7 +97,6 @@ export class Merchant {
   readonly #options: Required<Omit<MerchantOptions, 'onEvent'>> & Pick<MerchantOptions, 'onEvent'>
   readonly #keypair: Keypair
   readonly #sessions = new Map<string, Promise<Session>>()
-  #closeQueue: Promise<unknown> = Promise.resolve()
   #watcher: NodeJS.Timeout | undefined
 
   constructor(options: MerchantOptions) {
@@ -98,8 +110,7 @@ export class Merchant {
    * before a one-sided close takes effect. Call it once at startup.
    */
   async start(): Promise<void> {
-    const known: string[] = (await this.#options.store.get(CHANNELS_KEY)) ?? []
-    await Promise.allSettled(known.map((channel) => this.#session(channel)))
+    await Promise.all((await this.#known()).map((channel) => this.#session(channel).catch(logCloseFailure)))
     this.#watcher ??= setInterval(() => void this.watch(), WATCH_MS)
     this.#watcher.unref()
   }
@@ -181,19 +192,23 @@ export class Merchant {
    * done. Runs on a timer after `start`.
    */
   async watch(): Promise<void> {
-    const sessions = await Promise.allSettled(this.#sessions.values())
-    const watched = sessions.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []))
-    await Promise.all(watched.map((session) => this.#watchOne(session).catch(logCloseFailure)))
+    // Goes by the stored list, so a channel that could not be read before is tried again.
+    await Promise.all((await this.#known()).map((channel) => this.#watchOne(channel).catch(logCloseFailure)))
   }
 
-  async #watchOne(session: Session): Promise<void> {
+  async #known(): Promise<string[]> {
+    return (await this.#options.store.get(CHANNELS_KEY)) ?? []
+  }
+
+  async #watchOne(address: string): Promise<void> {
+    const session = await this.#session(address)
     if (session.closing) {
       await session.closing
       return
     }
     await this.#refresh(session, IDLE_REFRESH_MS)
-    const latched = await this.#isLatched(session.address)
-    const idle = Date.now() - session.paidAt > this.#options.idleMs
+    const latched = await this.#isLatched(address)
+    const idle = Date.now() - session.paidAt > this.#options.idleMs && (await this.#signed(address)) > 0n
     if (session.state.closing || latched || idle) await this.#close(session)
   }
 
@@ -280,44 +295,51 @@ export class Merchant {
     return (await this.#options.store.get(`stellar:channel:cumulative:${address}`))?.closing === true
   }
 
-  /** Collects the signed total and closes the channel. Safe to call twice. */
+  /**
+   * Collects the signed total and closes the channel. Safe to call twice.
+   * Returns null without closing when there is nothing to collect.
+   */
   #close(session: Session): Promise<string | null> {
-    session.closing ??= this.#enqueueClose(session).catch((error) => {
-      delete session.closing
-      throw error
-    })
+    session.closing ??= this.#closeNow(session).finally(() => delete session.closing)
     return session.closing
   }
 
-  #enqueueClose(session: Session): Promise<string | null> {
-    // One account pays for every close, so its transactions have to take turns.
-    const next = this.#closeQueue.catch(() => {}).then(() => this.#closeNow(session))
-    this.#closeQueue = next
-    return next
-  }
+  async #closeNow(session: Session): Promise<string | null> {
+    const { address } = session
+    const { network, store, secret } = this.#options
+    await this.#refresh(session, 0)
 
-  async #closeNow({ address, state }: Session): Promise<string | null> {
-    const { network, store } = this.#options
-    const signed = await this.#signed(address)
+    // Latches and reads in one step, so no payment can slip in between. A channel
+    // without payments is left alone: the first one may be on its way.
+    const key = `stellar:channel:cumulative:${address}`
+    const due = await store.update(key, (record: SignedTotal | null) =>
+      record?.signature
+        ? { op: 'set', value: { ...record, closing: true }, result: record }
+        : { op: 'noop', result: null },
+    )
+    const { withdrawn, deposit, closed } = session.state
+    const unpaid = due !== null && BigInt(due.amount) > withdrawn
     let hash: string | null = null
-    if (signed > state.withdrawn) {
-      hash = await closeWithLatestCommitment({
-        channel: address,
-        store,
-        network: network.id,
-        rpcUrl: network.rpcUrl,
-        feePayer: { envelopeSigner: this.#keypair },
-      })
-    } else {
-      // Nothing to collect, so forget the channel. It is admitted again if it is used.
-      this.#sessions.delete(address)
+    // Even after the waiting period, the money can be collected until it is refunded.
+    if (unpaid && deposit > withdrawn) {
+      const args = [arg.i128(BigInt(due.amount)), arg.bytes(Buffer.from(due.signature, 'hex'))]
+      const sent = await send(network, keypairSigner(secret, network), address, 'close', args)
+      hash = sent.hash
+    } else if (!closed) {
+      return null
     }
+
+    this.#sessions.delete(address)
     await store.update(CHANNELS_KEY, (known: string[] | null) => ({
       op: 'set',
       value: (known ?? []).filter((channel) => channel !== address),
       result: undefined,
     }))
-    this.#emit({ type: 'closed', channel: address, key: state.key, collected: fromUnits(signed), hash })
+    // Someone may still ask about a channel that was collected and announced before.
+    if (hash || unpaid || !due) {
+      const collected = fromUnits(hash ? BigInt(due!.amount) : withdrawn)
+      this.#emit({ type: 'closed', channel: address, key: session.state.key, collected, hash })
+    }
     return hash
   }
 

@@ -13,13 +13,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 AGENT, MERCHANT = "packages/agent/src/index.ts", "packages/merchant/src/index.ts"
+NETWORK, PRICES = "packages/core/src/network.ts", "services/prices/src/index.ts"
 CHANNEL, VAULT = "packages/core/src/channel.ts", "packages/core/src/vault.ts"
 WORKERS = 4
 
 # name, file, code to replace, replacement
 MUTATIONS = [
     ("signs only once per request", AGENT, "if (authorization) throw new", "if (false) throw new"),
-    ("tops up only once per request", AGENT, "connection && !toppedUp", "connection"),
     ("signed price limit", AGENT, "    this.#checkAffordable(BigInt(amount))\n", ""),
     ("advertised price limit", AGENT, "    this.#checkAffordable(toUnits(terms.price))\n", ""),
     ("network check", AGENT, "terms.network !== this.#options.network.id", "false"),
@@ -46,14 +46,24 @@ MUTATIONS = [
     ("closing on chain", MERCHANT, "if (session.closing || session.state.closing || (", "if (("),
     ("failed close", MERCHANT, "session.state.closing || (await this.#isLatched(address))", "session.state.closing"),
     ("failed close is not listed", MERCHANT, "if (await this.#isLatched(address)) return []", ""),
-    ("failed close is retried", MERCHANT, "      delete session.closing\n", ""),
+    ("failed close is retried", MERCHANT, ".finally(() => delete session.closing)", ""),
+    ("payments keep a channel active", MERCHANT, "    session.paidAt = Date.now()\n", ""),
+    ("collects on a timer", MERCHANT, "setInterval(() => void this.watch(), WATCH_MS)", "setInterval(() => {}, WATCH_MS)"),
+    ("stops payments while collecting", MERCHANT, "{ ...record, closing: true }", "{ ...record }"),
+    ("keeps unpaid channels", MERCHANT, "    } else if (!closed) {\n      return null\n", ""),
+    ("reports what was collected", MERCHANT, "hash ? BigInt(due!.amount) : withdrawn", "BigInt(due?.amount ?? 0)"),
     ("collects when asked for a closing channel", MERCHANT, "if (!session.closing) void this.#close(session).catch(logCloseFailure)", ""),
     ("collects closing channels", MERCHANT, "if (session.state.closing || latched || idle)", "if (latched || idle)"),
     ("collects idle channels", MERCHANT, "latched || idle)", "latched)"),
     ("finishes failed closes", MERCHANT, "latched || idle)", "idle)"),
     ("leaves active channels open", MERCHANT, "Date.now() - session.paidAt > this.#options.idleMs", "true"),
     ("watches the chain", MERCHANT, "    await this.#refresh(session, IDLE_REFRESH_MS)\n", ""),
-    ("one close at a time", MERCHANT, "this.#closeQueue.catch(() => {}).then(() => this.#closeNow(session))", "this.#closeNow(session)"),
+    ("one transaction at a time", NETWORK, "  queues.set(signer.address, next)\n", ""),
+    ("failed transactions", NETWORK, "result.status !== rpc.Api.GetTransactionStatus.SUCCESS", "false"),
+    ("enough fee", NETWORK, "fee: MAX_INCLUSION_FEE", "fee: '100'"),
+    ("known recipients", AGENT, "merchants && merchants[origin] !== terms.recipient", "false"),
+    ("no needless top-up", AGENT, "state && total + (signed ? 0n : price) <= state.deposit", "false"),
+    ("price before payment", PRICES, "if (!quote) return", "if (false) return"),
     ("close request signature", MERCHANT, "!verifies(session.state.key, message, signature)", "false"),
     ("close request age", MERCHANT, "if (!fresh || ", "if ("),
     ("channel balance", CHANNEL, "deposit: withdrawn + balance", "deposit: balance"),
@@ -67,11 +77,11 @@ def check(mutation):
     with tempfile.TemporaryDirectory() as temporary:
         copy = Path(temporary) / "nibble"
         copy.mkdir()
-        for part in ("packages", "package.json", "node_modules"):
+        for part in ("packages", "services", "package.json", "node_modules"):
             source = ROOT / part
             if source.is_dir():
                 # Workspace links are relative, so they resolve inside the copy.
-                shutil.copytree(source, copy / part, symlinks=True) if part == "packages" else link_modules(source, copy / part)
+                shutil.copytree(source, copy / part, symlinks=True) if part != "node_modules" else link_modules(source, copy / part)
             else:
                 shutil.copy(source, copy / part)
         path = copy / file
@@ -81,6 +91,9 @@ def check(mutation):
         path.write_text(text.replace(old, new) if old else text)
         result = subprocess.run(["npm", "test"], cwd=copy, capture_output=True, text=True, timeout=300)
     failed = [line for line in result.stdout.splitlines() if line.startswith("not ok")]
+    # A file that does not even load is not a test that noticed something.
+    if old and any(".test.ts" in line for line in failed):
+        raise SystemExit(f"mutation does not run: {name}")
     if old:
         print(f"{'caught by ' + str(len(failed)) if failed else 'SURVIVED':14} {name}", flush=True)
     return bool(failed) or result.returncode != 0

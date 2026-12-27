@@ -240,6 +240,8 @@ test('asking to close while the first payments arrive does not make them free', 
   chain.delayMs = 40
   const paying = payments.map((payment) => ask(agent.channel, payment))
   await new Promise((resolve) => setTimeout(resolve, 20))
+  // The close overtakes the payments, which are still waiting for the chain.
+  chain.delayMs = 1
   await askToClose(agent)
   const served = (await Promise.all(paying)).filter((result) => result.paid).length
   chain.delayMs = 0
@@ -287,6 +289,15 @@ test('money that was refunded first is not reported as collected', async () => {
   Object.assign(chain.channels.get(agent.channel)!, { balance: 0n, closesAt: LEDGER })
   await later(() => merchant.watch())
   assert.deepEqual(collected, ['0'])
+})
+
+test('money can still be collected late, until the funder takes it', async () => {
+  const agent = customer()
+  await pay(agent)
+  const state = chain.channels.get(agent.channel)!
+  state.closesAt = LEDGER
+  await later(() => merchant.watch())
+  assert.equal(state.withdrawn, UNITS)
 })
 
 test('a transaction that fails on the ledger does not count as collected', async () => {

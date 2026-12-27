@@ -63,6 +63,8 @@ impl SimStrategy {
         require_positive(&env, amount);
         vault.require_auth();
         let mut position = settle(&env, &vault);
+        // The new money must not earn for the time before it arrived.
+        position.updated_at = env.ledger().timestamp();
         token(&env).transfer(&vault, env.current_contract_address(), &amount);
         position.amount += amount;
         save(&env, &vault, &position);
