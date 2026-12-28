@@ -1,5 +1,5 @@
 import { ContractError, Vault, VaultErrorCode, createVault, testnet, type AgentRecord, type Signer } from '@nibble/core'
-import { useCallback, useEffect, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { AgentCard } from './AgentCard.tsx'
 import { AgentDialog, type AgentForm } from './AgentDialog.tsx'
 import { CodeDialog } from './CodeDialog.tsx'
@@ -501,12 +501,15 @@ function Banner({ text, children }: { text: ReactNode; children: ReactNode }) {
 }
 
 function Confirm({ title, action, children, onConfirm, onClose }: { title: string; action: string; children: ReactNode; onConfirm: () => void; onClose: () => void }) {
+  // The browser would pick the first button, and Enter would then confirm.
+  const cancel = useRef<HTMLButtonElement>(null)
+  useEffect(() => cancel.current?.focus(), [])
   return (
     <Dialog title={title} onClose={onClose}>
       <p className="mt-2.5 mb-5">{children}</p>
       <div className="grid grid-cols-2 gap-2.5">
-        <Button onClick={onClose}>Cancel</Button>
         <Button look="danger" onClick={onConfirm}>{action}</Button>
+        <Button ref={cancel} onClick={onClose}>Cancel</Button>
       </div>
     </Dialog>
   )
