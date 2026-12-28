@@ -38,6 +38,7 @@ test('unacceptable terms are refused before touching the vault', async () => {
     { terms: { price: '1000000' }, reason: /above this agent's maximum/ },
     { terms: { network: 'stellar:pubnet' }, reason: /Wrong network/ },
     { terms: { closeUrl: 'https://evil.test/close' }, reason: /another site/ },
+    { terms: { closeUrl: '//evil.test/close' }, reason: /another site/ },
   ]
   for (const { terms, reason } of cases) {
     answer = refusal(terms)

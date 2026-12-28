@@ -121,7 +121,7 @@ export class Agent {
     const { origin } = new URL(url)
     return this.#inTurn(origin, async () => {
       const { channel, terms } = await this.#known(origin)
-      const collected = await this.#askToClose(channel, terms)
+      const collected = await this.#askToClose(origin, channel, terms)
       const closed = collected || (await readChannel(this.#options.network, channel))?.closed
       if (!closed) await this.vault.startClose(channel)
       // Forget the channel last: if anything above fails, it can still be closed by force.
@@ -167,10 +167,10 @@ export class Agent {
   }
 
   /** Returns false when the merchant has nothing to collect, so it left the channel open. */
-  async #askToClose(channel: string, terms: PaymentTerms): Promise<boolean> {
+  async #askToClose(origin: string, channel: string, terms: PaymentTerms): Promise<boolean> {
     const timestamp = Date.now()
     const signature = Buffer.from(this.#keypair.sign(closeRequestMessage(channel, timestamp))).toString('hex')
-    const response = await fetch(terms.closeUrl, {
+    const response = await fetch(new URL(terms.closeUrl, origin), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ channel, timestamp, signature }),
@@ -222,7 +222,7 @@ export class Agent {
         await this.#connect(origin, refusal.terms)
       } else if (refusal.error === 'channel_closed' && connection && !authorization) {
         // Lets the merchant finish collecting before the refund is claimed.
-        await this.#askToClose(connection.channel, refusal.terms)
+        await this.#askToClose(origin, connection.channel, refusal.terms)
         this.#connections.delete(origin)
       } else {
         throw new PaymentRefusedError(`${refusal.error}: ${refusal.detail}`)
@@ -248,7 +248,7 @@ export class Agent {
 
   #checkTerms(terms: PaymentTerms, origin: string): void {
     if (terms.network !== this.#options.network.id) throw new PaymentRefusedError(`Wrong network: ${terms.network}`)
-    if (new URL(terms.closeUrl).origin !== origin) throw new PaymentRefusedError('The close URL is on another site')
+    if (new URL(terms.closeUrl, origin).origin !== origin) throw new PaymentRefusedError('The close URL is on another site')
     const { merchants } = this.#options
     if (merchants && merchants[origin] !== terms.recipient) {
       throw new PaymentRefusedError(`${origin} asks to pay a recipient that is not configured for it`)
@@ -259,7 +259,7 @@ export class Agent {
   /** Reuses the open channel with this merchant, or opens a new one. */
   async #connect(origin: string, terms: PaymentTerms): Promise<void> {
     let channel = await this.vault.findChannel(this.address, terms.recipient)
-    if (channel && !(await this.#isUsable(channel, terms))) {
+    if (channel && !(await this.#isUsable(origin, channel, terms))) {
       await this.#reconcile(channel)
       channel = undefined
     }
@@ -286,13 +286,13 @@ export class Agent {
   }
 
   /** False means the channel is closed and its money can be collected. */
-  async #isUsable(channel: string, terms: PaymentTerms): Promise<boolean> {
+  async #isUsable(origin: string, channel: string, terms: PaymentTerms): Promise<boolean> {
     const { network } = this.#options
     const state = await readChannel(network, channel)
     if (!state || state.closing) return false
     if ((await this.#signedTotal(channel)) !== undefined) return true
     // We no longer know how much was signed. Start over rather than trust the merchant's number.
-    return !(await this.#askToClose(channel, terms))
+    return !(await this.#askToClose(origin, channel, terms))
   }
 
   async #topUp(connection: Connection, price: bigint, signed: boolean): Promise<void> {
