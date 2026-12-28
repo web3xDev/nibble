@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 
+/** Dark for the main action, pale for the others, and pink for stopping something. */
 const LOOKS = {
-  plain: '[--face:#fff] [--edge:var(--color-sand)]',
-  main: '[--face:var(--color-forest)] text-white',
-  stop: '[--face:#fff] text-stop [--edge:var(--color-sand)]',
-  danger: '[--face:var(--color-stop)] text-white',
+  plain: '[--face:#dff0d6] [--edge:#a9cf9c] text-[#14522c]',
+  main: '[--face:var(--color-forest)] [--edge:#14592f] text-white',
+  stop: '[--face:#ffe1d8] [--edge:#efb3a0] text-[#a5301a]',
+  danger: '[--face:var(--color-stop)] [--edge:#85260f] text-white',
 }
 
 type ButtonProps = ComponentProps<'button'> & {
