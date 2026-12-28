@@ -56,6 +56,22 @@ export function Dialog({ title, wide, onClose, children }: { title: string; wide
   )
 }
 
+/** A button that copies `text` and says so. */
+export function CopyButton({ text, label, onCopied }: { text: string; label: string; onCopied?: () => void }) {
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    await navigator.clipboard.writeText(text)
+    onCopied?.()
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2_000)
+  }
+  return (
+    <Button look="main" onClick={copy}>
+      <span aria-live="polite">{copied ? 'Copied' : label}</span>
+    </Button>
+  )
+}
+
 /** Glides from the last known amount to the new one, instead of jumping at every update. */
 export function useGlide(target: bigint, ms: number): bigint {
   const [shown, setShown] = useState(target)
