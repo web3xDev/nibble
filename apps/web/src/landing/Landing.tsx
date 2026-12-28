@@ -43,7 +43,7 @@ export function Landing() {
           </nav>
           <h1 className="mx-auto mt-[clamp(1.1rem,2vw,1.75rem)] max-w-[13em] text-[clamp(2.6rem,min(6.4vw,10svh),6rem)] leading-[1.08] font-bold text-balance">
             Your{' '}
-            <span className="mx-[0.04em] mb-[0.12em] inline-block -rotate-[2.5deg] rounded-[0.28em] border-[0.045em] border-bark bg-white px-[0.2em] pb-[0.06em] leading-[1.05] shadow-[0_0.075em_0_var(--color-bark)]">
+            <span className="sticker mx-[0.04em] mb-[0.12em] px-[0.2em] pb-[0.06em] leading-[1.05]">
               agents
             </span>{' '}
             pay their own bills.
