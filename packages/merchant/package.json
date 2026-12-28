@@ -1,0 +1,13 @@
+{
+  "name": "@nibble/merchant",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@nibble/core": "*",
+    "@stellar/mpp": "file:../../vendor/stellar-mpp-59a6c8d.tgz",
+    "@stellar/stellar-sdk": "17.4.0",
+    "mppx": "0.13.4",
+    "viem": "2.57.3"
+  }
+}

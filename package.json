@@ -8,7 +8,7 @@
     "build:contracts": "stellar contract build",
     "test:contracts": "stellar contract build && cargo test",
     "test:mutations": "python3 scripts/mutation-test.py && python3 scripts/mutation-test-ts.py",
-    "test": "node --disable-warning=ExperimentalWarning --test 'packages/*/test/*.test.ts'",
+    "test": "node --disable-warning=ExperimentalWarning --test --test-reporter=tap 'packages/*/test/*.test.ts' 'services/*/test/*.test.ts'",
     "demo": "node --disable-warning=ExperimentalWarning examples/demo.ts",
     "test:testnet": "node --disable-warning=ExperimentalWarning examples/testnet-checks.ts",
     "typecheck": "tsc --noEmit"
