@@ -67,8 +67,8 @@
 
 /* An outline with a thick lower edge, which goes down when the button is pressed. */
 @utility puffy {
-  border: var(--line, 2.5px) solid var(--edge, var(--color-bark));
-  box-shadow: 0 var(--depth, 4px) 0 var(--edge, var(--color-bark));
+  border: var(--line, 2.5px) solid var(--edge);
+  box-shadow: 0 var(--depth, 4px) 0 var(--edge);
 
   background-color: var(--face);
 
