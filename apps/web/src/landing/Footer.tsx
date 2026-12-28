@@ -1,4 +1,4 @@
-import { Acorn, DRAWINGS, type Kind } from '../shared/Pet.tsx'
+import { Acorn } from '../shared/Pet.tsx'
 import { APP, FACTORY, GITHUB } from '../shared/links.ts'
 
 const COLUMNS = [
@@ -49,28 +49,16 @@ export function Footer() {
   )
 }
 
-/** The animals sit on the round parts of the letters, which hide their feet. */
-const SEATS: [Kind, number, number][] = [
-  ['hedgehog', 453, 30],
-  ['rabbit', 691, 34],
-  ['squirrel', 984, 26],
-]
-
 /** The name in huge letters, with a bite out of the N and an acorn for the dot on the i. */
 function Wordmark() {
   return (
-    <svg viewBox="24 0 1128 344" role="img" aria-label="Nibble" className="mt-10 block w-full">
+    <svg viewBox="24 18 1128 326" role="img" aria-label="Nibble" className="mt-10 block w-full">
       <mask id="bite" maskUnits="userSpaceOnUse" x="-20" y="0" width="1200" height="380">
         <rect x="-20" width="1200" height="380" fill="#fff" />
         <circle cx="266" cy="72" r="33" />
         <circle cx="276" cy="118" r="25" />
         <circle cx="222" cy="58" r="22" />
       </mask>
-      {SEATS.map(([kind, x, y]) => (
-        <g key={kind} transform={`translate(${x} ${y}) scale(.95)`}>
-          {DRAWINGS[kind]}
-        </g>
-      ))}
       <text y="345" fontSize="400" textLength="1156" mask="url(#bite)" className="fill-sky font-display font-bold">
         Nıbble
       </text>
