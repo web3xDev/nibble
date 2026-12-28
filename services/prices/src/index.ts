@@ -1,3 +1,4 @@
+import { toUnits } from '@nibble/core/units'
 import { Merchant, type MerchantEvent, type MerchantOptions } from '@nibble/merchant'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
@@ -12,17 +13,45 @@ const RECENT_SALES = 20
 
 export type Sale = { type: 'sale'; id: number; agent: string; item: string; price: string; at: number }
 
+/** Payments that the shop collected from a channel, all in one transaction. */
+export type Settlement = { type: 'settled'; agent: string; collected: string; payments: number; hash: string; at: number }
+
+type FeedEvent = MerchantEvent | Sale | Settlement
+
+const SETTLEMENTS_KEY = 'nibble:prices:settlements'
+const RECENT_SETTLEMENTS = 20
+
+export function settlementOf(event: MerchantEvent, at: number): Settlement | null {
+  if (event.type !== 'closed' || !event.hash) return null
+  const payments = Number(toUnits(event.collected) / toUnits(PRICE))
+  return { type: 'settled', agent: event.key, collected: event.collected, payments, hash: event.hash, at }
+}
+
 /** Sells live crypto prices, one payment per quote. */
 export function createPriceService(options: Omit<MerchantOptions, 'onEvent' | 'closePath'>) {
-  const listeners = new Set<(event: MerchantEvent | Sale) => void>()
+  const listeners = new Set<(event: FeedEvent) => void>()
   const sales: Sale[] = []
   let sold = 0
-  const emit = (event: MerchantEvent | Sale) => listeners.forEach((listener) => listener(event))
+  const emit = (event: FeedEvent) => listeners.forEach((listener) => listener(event))
   const merchant = new Merchant({
     ...options,
     closePath: '/channels/close',
-    onEvent: emit,
+    onEvent: (event) => {
+      emit(event)
+      const settlement = settlementOf(event, Date.now())
+      if (settlement) void remember(settlement).catch((error) => console.error('Could not keep a settlement.', error))
+    },
   })
+
+  /** Kept in the store, so that the latest transactions can still be checked after a restart. */
+  async function remember(settlement: Settlement): Promise<void> {
+    emit(settlement)
+    await options.store.update(SETTLEMENTS_KEY, (known: Settlement[] | null) => ({
+      op: 'set',
+      value: [...(known ?? []), settlement].slice(-RECENT_SETTLEMENTS),
+      result: undefined,
+    }))
+  }
 
   const app = new Hono()
   app.use(cors({ origin: '*', exposeHeaders: ['WWW-Authenticate', 'Payment-Receipt'] }))
@@ -59,9 +88,11 @@ export function createPriceService(options: Omit<MerchantOptions, 'onEvent' | 'c
   // Payments happen off-chain, so this feed is the only live view of them.
   app.get('/events', (c) =>
     streamSSE(c, async (stream) => {
-      const listener = (event: MerchantEvent | Sale) =>
+      const listener = (event: FeedEvent) =>
         void stream.writeSSE({ event: event.type, data: JSON.stringify(event) })
       sales.forEach(listener)
+      const settlements = ((await options.store.get(SETTLEMENTS_KEY)) ?? []) as Settlement[]
+      settlements.forEach(listener)
       listeners.add(listener)
       stream.onAbort(() => void listeners.delete(listener))
       while (!stream.aborted) {

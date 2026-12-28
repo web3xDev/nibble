@@ -23,7 +23,7 @@ MUTATIONS = [
     ("signed price limit", AGENT, "    this.#checkAffordable(BigInt(amount))\n", ""),
     ("advertised price limit", AGENT, "    this.#checkAffordable(toUnits(terms.price))\n", ""),
     ("network check", AGENT, "terms.network !== this.#options.network.id", "false"),
-    ("close URL on the same site", AGENT, "new URL(terms.closeUrl).origin !== origin", "false"),
+    ("close URL on the same site", AGENT, "new URL(terms.closeUrl, origin).origin !== origin", "false"),
     ("own channel only", AGENT, "allowedChannels: [channel],", "allowUnpinnedChannel: true,"),
     ("payments take turns", AGENT, "    this.#queues.set(origin, next)\n", ""),
     ("no redirects", AGENT, "redirect: 'error'", "redirect: 'follow'"),

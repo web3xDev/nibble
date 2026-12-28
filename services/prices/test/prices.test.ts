@@ -3,7 +3,7 @@ import { after, test } from 'node:test'
 import { sqliteStore } from '@nibble/core/store'
 import { Keypair } from '@stellar/stellar-sdk'
 import { randomContract } from '../../../packages/merchant/test/fake-chain.ts'
-import { createPriceService } from '../src/index.ts'
+import { createPriceService, settlementOf } from '../src/index.ts'
 
 const realFetch = globalThis.fetch
 after(() => void (globalThis.fetch = realFetch))
@@ -59,4 +59,24 @@ test('a refused payment does not reach the live feed', async () => {
   const before = await read()
   assert.equal((await app.request('/v1/prices/ETH-USD')).status, 402)
   assert.equal(await read(), before)
+})
+
+test('a settlement counts the payments that one transaction collected', () => {
+  const closed = { type: 'closed', channel: 'C', key: 'G', collected: '0.025', hash: 'abc' } as const
+  assert.deepEqual(settlementOf(closed, 7), { type: 'settled', agent: 'G', collected: '0.025', payments: 25, hash: 'abc', at: 7 })
+  // Without a transaction of ours there is nothing to show.
+  assert.equal(settlementOf({ ...closed, hash: null }, 7), null)
+  assert.equal(settlementOf({ type: 'paid', channel: 'C', key: 'G', amount: '0.001', total: '0.001' }, 7), null)
+})
+
+test('the live feed still names earlier settlements after a restart', async () => {
+  const store = sqliteStore(':memory:')
+  const settlement = settlementOf({ type: 'closed', channel: 'C', key: 'G', collected: '0.003', hash: 'abc' }, 7)
+  await store.put('nibble:prices:settlements', [settlement])
+  const restarted = createPriceService({ secret: Keypair.random().secret(), token: randomContract(), store, challengeSecret: 'x'.repeat(40) })
+  const reader = (await restarted.app.request('/events')).body!.getReader()
+  const text = new TextDecoder().decode((await reader.read()).value)
+  await reader.cancel()
+  assert.match(text, /^event: settled$/m)
+  assert.deepEqual(JSON.parse(/^data: (.*)$/m.exec(text)![1]!), settlement)
 })

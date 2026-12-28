@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Pet } from '../shared/Pet.tsx'
 import { Snippet } from '../shared/Snippet.tsx'
-import { Stall } from './drawings.tsx'
+import { Stall } from '../shared/Stall.tsx'
 
 const EXAMPLES = [
   {
