@@ -61,6 +61,9 @@ console.log(`Vault  ${explorer('contract', state.vault)}`)
 if (existsSync(site)) console.log(`Site   ${server.url}/\nPanel  ${server.url}/app/`)
 for (const agent of agents) void shopForever(agent)
 
+// In a container this is the first process, which ignores SIGTERM unless it is handled.
+process.once('SIGTERM', () => process.exit(0))
+
 async function shopForever({ name, account, everyMs }: (typeof agents)[number]): Promise<never> {
   const agent = connectAgent({
     vault: state.vault,

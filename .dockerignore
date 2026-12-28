@@ -1,0 +1,10 @@
+# Never copy secret keys into an image.
+.keys
+.env*
+*.db*
+
+.git
+**/node_modules
+**/dist
+target
+contracts

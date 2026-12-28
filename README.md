@@ -64,6 +64,17 @@ This starts a demo that keeps running: a vault, three agents that buy live price
 
 You can watch without a wallet. To open your own vault, connect a Stellar wallet that is set to testnet. The panel gives you test tokens, and from there you can deposit, add agents, change their limits, stop them and withdraw.
 
+### Put it on a server
+
+The `Dockerfile` runs the same demo and website as one service that listens on `PORT`:
+
+```bash
+docker build -t nibble .
+docker run -p 8787:8787 -v nibble-data:/data nibble
+```
+
+The disk at `/data` holds the testnet accounts of the demo. Without it, every new container starts over with a new vault. On Railway, connect the repository, add a volume with the mount path `/data` and generate a domain. No secrets need to be set.
+
 ## Use it
 
 The packages are not on npm yet, so for now use them from this repository.
