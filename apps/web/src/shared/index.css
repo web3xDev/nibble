@@ -52,6 +52,8 @@
   html {
     color-scheme: light;
     scroll-behavior: smooth;
+    /* The page stops at its edges instead of bouncing past them. */
+    overscroll-behavior: none;
   }
   body {
     @apply bg-white font-sans text-base text-ink tabular-nums antialiased;
