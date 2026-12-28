@@ -68,8 +68,8 @@ export type RefusalCode =
 
 export type ChargeResult =
   | { paid: false; response: Response }
-  /** `respond` adds the payment receipt to the response. */
-  | { paid: true; channel: string; respond: (response: Response) => Response }
+  /** `payer` is the account that signed. `respond` adds the payment receipt to the response. */
+  | { paid: true; channel: string; payer: string; respond: (response: Response) => Response }
 
 type Session = {
   address: string
@@ -162,7 +162,7 @@ export class Merchant {
     session.paidAt = Date.now()
     const total = await this.#signed(address)
     this.#emit({ type: 'paid', channel: address, key: session.state.key, amount: price, total: fromUnits(total) })
-    return { paid: true, channel: address, respond: (response) => result.withReceipt(response) }
+    return { paid: true, channel: address, payer: session.state.key, respond: (response) => result.withReceipt(response) }
   }
 
   /** Handles an agent's signed request to close its own channel. */

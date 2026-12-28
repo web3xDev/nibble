@@ -2,16 +2,17 @@
   "name": "nibble",
   "private": true,
   "type": "module",
-  "workspaces": ["packages/*", "services/*", "examples"],
+  "workspaces": ["packages/*", "services/*", "apps/*", "examples"],
   "engines": { "node": ">=22.18" },
   "scripts": {
     "build:contracts": "stellar contract build",
     "test:contracts": "stellar contract build && cargo test",
     "test:mutations": "python3 scripts/mutation-test.py && python3 scripts/mutation-test-ts.py",
-    "test": "node --disable-warning=ExperimentalWarning --test --test-reporter=tap 'packages/*/test/*.test.ts' 'services/*/test/*.test.ts'",
+    "test": "node --disable-warning=ExperimentalWarning --test --test-reporter=tap 'packages/*/test/*.test.ts' 'services/*/test/*.test.ts' 'apps/*/test/*.test.ts'",
     "demo": "node --disable-warning=ExperimentalWarning examples/demo.ts",
+    "panel": "npm run build -w @nibble/web && node --disable-warning=ExperimentalWarning examples/live.ts",
     "test:testnet": "node --disable-warning=ExperimentalWarning examples/testnet-checks.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p apps/web"
   },
   "devDependencies": {
     "@types/node": "^22.18.0",

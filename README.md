@@ -54,6 +54,16 @@ In about a minute and a half, the demo:
 
 It prints links to its transactions, so you can check them in a block explorer. **The demo's yield is simulated**: 4% a year, sped up 300 times. If testnet or its faucet is busy, run it again after a minute.
 
+## Open the panel
+
+```bash
+npm run panel
+```
+
+This starts a demo that keeps running: a vault, three agents that buy live prices, and a web panel at <http://127.0.0.1:8787/app/>. Every acorn that falls from the tree is a real payment. The first start creates the accounts and takes about a minute. Their keys are kept in `.keys/live`, which git ignores, and later starts reuse them.
+
+You can watch without a wallet. To open your own vault, connect a Stellar wallet that is set to testnet. The panel gives you test tokens, and from there you can deposit, add agents, change their limits, stop them and withdraw.
+
 ## Use it
 
 The packages are not on npm yet, so for now use them from this repository.
@@ -142,7 +152,8 @@ Transactions to look at:
 | `contracts/demo-faucet` | Hands out worthless tokens for the demo |
 | `packages/core`, `packages/agent`, `packages/merchant` | TypeScript packages for owners, agents and sellers |
 | `services/prices` | Example merchant that sells live Coinbase prices |
-| `examples` | The demo and the testnet checks |
+| `apps/web` | The panel, built with React and Tailwind CSS |
+| `examples` | The demos and the testnet checks |
 
 ## Tests
 
@@ -150,7 +161,7 @@ Transactions to look at:
 npm test
 ```
 
-runs 54 tests of the packages and the price service. For the 77 contract tests you also need Rust with the `wasm32v1-none` target and [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30:
+runs 61 tests of the packages, the price service and the panel's number handling. For the 77 contract tests you also need Rust with the `wasm32v1-none` target and [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30:
 
 ```bash
 npm run test:contracts
@@ -161,10 +172,11 @@ They include 6,000 random steps of valid, invalid and hostile calls, half of the
 ## What is simulated, unfinished or limited
 
 **Simulated**
-- The demo uses a simulated yield source and a worthless token. The Blend strategy is real, but testnet interest rates say nothing about mainnet.
+- The demos use a simulated yield source and a worthless token. The Blend strategy is real, but testnet interest rates say nothing about mainnet.
 
 **Unfinished**
-- There is no web panel yet. Owners use the `core` package.
+- The panel has been tested on testnet with a simulated wallet extension, not yet with a real one.
+- The panel opens new vaults with the simulated yield source only. For Blend, use the `core` package.
 - The packages are not published on npm.
 
 **Limits**

@@ -2,6 +2,6 @@
   "name": "@nibble/core",
   "version": "0.1.0",
   "type": "module",
-  "exports": { ".": "./src/index.ts", "./store": "./src/store.ts" },
+  "exports": { ".": "./src/index.ts", "./store": "./src/store.ts", "./units": "./src/units.ts" },
   "dependencies": { "@stellar/stellar-sdk": "17.4.0" }
 }
