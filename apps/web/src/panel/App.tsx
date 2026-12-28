@@ -1,8 +1,9 @@
 import { ContractError, Vault, VaultErrorCode, createVault, testnet, type AgentRecord, type Signer } from '@nibble/core'
-import { useCallback, useEffect, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { AgentCard } from './AgentCard.tsx'
 import { AgentDialog, type AgentForm } from './AgentDialog.tsx'
 import { CodeDialog } from './CodeDialog.tsx'
+import { MoreAgents, shownAgents } from './MoreAgents.tsx'
 import { Progress, type Notice, type Phase } from './Progress.tsx'
 import { Payments } from './Payments.tsx'
 import { Footer } from './Footer.tsx'
@@ -61,6 +62,8 @@ export function App() {
   const [notice, setNotice] = useState<Notice | null>(null)
   const [open, setOpen] = useState<Open>(null)
   const [dismissed, setDismissed] = useState<string[]>([])
+  const [showAll, setShowAll] = useState(false)
+  const agentList = useRef<HTMLElement>(null)
 
   const address = watching === 'mine' ? mine : demo?.vault
   const { snapshot, stale, refresh } = useVault(address)
@@ -192,6 +195,8 @@ export function App() {
     })
   const saveAgent = ({ address, name, rules }: AgentForm, isNew: boolean) => {
     saveName(address, name)
+    // The new agent could be among those that are put away.
+    if (isNew) setShowAll(true)
     const task = isNew
       ? { id: 'add', task: `Add ${name || 'the agent'}`, done: `${name || 'The agent'} can now spend yield`, failed: 'Agent not added' }
       : { id: `${address} edit`, task: `Change ${name || 'the agent'}`, done: 'Saved', failed: 'Not saved' }
@@ -203,6 +208,11 @@ export function App() {
   // The contract sorts by address. Show the demo's agents in their own order.
   const rank = (agent: AgentRecord) => demo?.agents.findIndex((known) => known.address === agent.address) ?? -1
   const agents = (snapshot?.agents ?? []).toSorted((a, b) => rank(a) - rank(b))
+  const shown = shownAgents(agents.length, showAll)
+  const toggleAgents = () => {
+    setShowAll(!showAll)
+    if (showAll) agentList.current?.scrollIntoView()
+  }
   const paused = snapshot?.paused ?? false
   const price = demo?.merchant.price ?? DEFAULT_PRICE
   const ours = sales.filter((sale) => agents.some((agent) => agent.address === sale.agent))
@@ -283,7 +293,7 @@ export function App() {
       {/* Until the vault is there, the footer waits below the screen instead of jumping down. */}
       <main className={`mx-auto max-w-[1240px] px-4 pb-14 sm:px-10 ${snapshot || isNew ? '' : 'min-h-svh'}`}>
         {stale && snapshot && <p role="status" className="pt-6 font-semibold text-amber">Stellar testnet does not answer. These are the last known numbers.</p>}
-        <section className="pt-10">
+        <section ref={agentList} className="pt-10">
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <h2 className="mr-auto text-[26px]">{isNew ? 'How to start' : isDemo ? 'Demo agents' : owned || watching === 'mine' ? 'Your agents' : 'Agents'}</h2>
             {owned && (
@@ -306,7 +316,7 @@ export function App() {
             </div>
           ) : agents.length > 0 ? (
             <div className="grid gap-4 lg:grid-cols-3">
-              {agents.map((agent) => (
+              {agents.slice(0, shown).map((agent) => (
                 <AgentCard
                   key={agent.address}
                   agent={agent}
@@ -341,6 +351,7 @@ export function App() {
           ) : (
             <p className="rounded-3xl border-[1.5px] border-line p-6 text-soft">{snapshot ? 'This vault has no agents.' : 'Loading…'}</p>
           )}
+          <MoreAgents count={agents.length} hidden={agents.slice(shown).map(({ address }) => kindOf(address))} onToggle={toggleAgents} />
         </section>
 
         {!isNew && (
