@@ -98,7 +98,7 @@ export const Growing = () => (
 )
 
 /** A market stall that sells data, 116 wide. */
-function Stall() {
+export function Stall() {
   return (
     <>
       <path d="M4 62V150M112 62V150" stroke="#7a4a29" strokeWidth="7" />
