@@ -3,7 +3,7 @@ import app from './app.webp'
 import { Calculator } from './Calculator.tsx'
 import { Code } from './Code.tsx'
 import { Growing, Heist, Planting, Spending } from './drawings.tsx'
-import { Footer } from '../shared/Footer.tsx'
+import { Footer } from './Footer.tsx'
 import { APP, GITHUB } from '../shared/links.ts'
 import { Orchard } from './Orchard.tsx'
 
