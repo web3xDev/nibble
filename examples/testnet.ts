@@ -30,7 +30,12 @@ export async function createAccount(): Promise<Account> {
       await sleep(attempt * 2_000)
     }
   }
-  return { address: keypair.publicKey(), secret: keypair.secret(), signer: keypairSigner(keypair.secret()) }
+  return accountFrom(keypair.secret())
+}
+
+export function accountFrom(secret: string): Account {
+  const signer = keypairSigner(secret)
+  return { address: signer.address, secret, signer }
 }
 
 /** Lets an account hold the demo token. */
@@ -54,12 +59,13 @@ export async function getDemoTokens(account: Account, amount: bigint): Promise<v
   await send(testnet, account.signer, deployment.demo.faucet, 'drip', [arg.address(account.address), arg.i128(amount)])
 }
 
-/** Serves an app on a free local port and returns its address. */
-export function listen(app: { fetch: (request: Request) => Response | Promise<Response> }) {
-  return new Promise<{ url: string; stop: () => void }>((resolve) => {
-    const server = serve({ fetch: app.fetch, port: 0, hostname: '127.0.0.1' }, ({ port }) =>
-      resolve({ url: `http://127.0.0.1:${port}`, stop: () => server.close() }),
+/** Serves an app and returns its address. Without a port, it takes a free one. */
+export function listen(app: { fetch: (request: Request) => Response | Promise<Response> }, port = 0, hostname = '127.0.0.1') {
+  return new Promise<{ url: string; stop: () => void }>((resolve, reject) => {
+    const server = serve({ fetch: app.fetch, port, hostname }, (info) =>
+      resolve({ url: `http://127.0.0.1:${info.port}`, stop: () => server.close() }),
     )
+    server.once('error', reject)
   })
 }
 
