@@ -10,7 +10,7 @@ const SEATS: Record<Kind, Place> = {
   rabbit: { x: 640, y: 346, scale: 0.96 },
 }
 
-export type Seat = { address: string; resting: boolean }
+export type Seat = { address: string; asleep: boolean }
 
 /**
  * The principal is the tree and the yield its acorns. Every payment drops one
@@ -66,8 +66,8 @@ export function Scene({ seats, sales }: { seats: Seat[]; sales: Sale[] }) {
       <Tree />
       <HangingAcorns at={ACORNS} scale={1.25} />
       <path d="M-2600 520V505H-1200Q-500 505 0 462Q200 420 430 452T800 440Q880 415 1050 430T1500 470T2600 480V520Z" fill="#58ad5f" />
-      {seats.slice(0, KINDS.length).map(({ address, resting }, i) => (
-        <SeatedPet key={address} kind={KINDS[i]!} place={SEATS[KINDS[i]!]} resting={resting} />
+      {seats.slice(0, KINDS.length).map(({ address, asleep }, i) => (
+        <SeatedPet key={address} kind={KINDS[i]!} place={SEATS[KINDS[i]!]} asleep={asleep} />
       ))}
       <Acorn x={410} y={472} scale={1.2} />
       <Acorn x={446} y={484} scale={1.2} />

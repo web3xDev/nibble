@@ -24,9 +24,36 @@ export function Acorn({ x = 0, y = 0, scale = 1 }: { x?: number; y?: number; sca
 function Eyes({ x, y }: { x: number; y: number }) {
   return [x - 16.25, x + 16.25].map((eye) => (
     <g key={eye}>
-      <ellipse cx={eye} cy={y} rx="4.6" ry="5.6" fill="#22160f" />
-      <circle cx={eye + 1.8} cy={y - 2} r="1.7" fill="#fff" />
+      <g className="in-data-asleep:hidden">
+        <ellipse cx={eye} cy={y} rx="4.6" ry="5.6" fill="#22160f" />
+        <circle cx={eye + 1.8} cy={y - 2} r="1.7" fill="#fff" />
+      </g>
+      <path
+        d={`M${eye - 6} ${y}Q${eye} ${y + 6} ${eye + 6} ${y}`}
+        fill="none"
+        stroke="#22160f"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        className="hidden in-data-asleep:block"
+      />
     </g>
+  ))
+}
+
+/** Rises from the head of a sleeping animal. */
+export function Snore() {
+  return [0, 1, 2].map((i) => (
+    <text
+      key={i}
+      x={106 + i * 10}
+      y={42 - i * 15}
+      fontSize={14 + i * 5}
+      fill="#5c361c"
+      className="animate-snore font-display font-bold"
+      style={{ animationDelay: `${i * 0.4}s` }}
+    >
+      z
+    </text>
   ))
 }
 
@@ -86,10 +113,11 @@ export const DRAWINGS: Record<Kind, JSX.Element> = {
   ),
 }
 
-export function Pet({ kind, className }: { kind: Kind; className?: string }) {
+export function Pet({ kind, className, asleep = false }: { kind: Kind; className?: string; asleep?: boolean }) {
   return (
-    <svg viewBox="0 -8 136 146" className={className} aria-hidden="true">
+    <svg viewBox="0 -8 136 146" className={`overflow-visible ${className ?? ''}`} aria-hidden="true" data-asleep={asleep || undefined}>
       {DRAWINGS[kind]}
+      {asleep && <Snore />}
     </svg>
   )
 }

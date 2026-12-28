@@ -44,6 +44,20 @@ export function usedPercent({ dailyLimit, dailyRemaining }: Spending): number {
   return dailyLimit === 0n ? 100 : Number(((dailyLimit - dailyRemaining) * 100n) / dailyLimit)
 }
 
+export type Status = 'awake' | 'done' | 'stopped'
+
+const LAST_BITE_MS = 60_000
+
+/**
+ * The limit counts yield when it moves into a channel, and the agent can still
+ * pay with it afterwards. So an agent that paid a moment ago is not done yet.
+ */
+export function statusOf({ active, dailyRemaining }: Spending, paused: boolean, lastSale: number | undefined, now: number): Status {
+  if (paused || !active) return 'stopped'
+  const paidJustNow = lastSale !== undefined && now - lastSale < LAST_BITE_MS
+  return dailyRemaining === 0n && !paidJustNow ? 'done' : 'awake'
+}
+
 /** An agent is worth a warning once it has used most of its limit for the day. */
 export function nearLimit(agent: Spending): boolean {
   return agent.active && usedPercent(agent) >= 80
