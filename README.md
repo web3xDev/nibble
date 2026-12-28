@@ -60,7 +60,7 @@ It prints links to its transactions, so you can check them in a block explorer. 
 npm run panel
 ```
 
-This starts a demo that keeps running: a vault that earns **real interest on [Blend](https://www.blend.capital)'s testnet pool**, three agents that spend it on live prices, and the website at <http://127.0.0.1:8787>, with the app under `/app/`. An acorn falls from the tree when an agent pays. Each payment is a signature that the merchant has checked, and the merchant collects them on-chain together. The first start creates the accounts, collects 10,000 test USDC from Blend's faucet and takes about two minutes. Their keys are kept in `.keys/live`, which git ignores, and later starts reuse them.
+This starts a demo that keeps running: a vault that earns **real interest on [Blend](https://www.blend.capital)'s testnet pool**, three agents that spend it on live prices, and the website at <http://127.0.0.1:8787>, with the app under `/app/`. An acorn falls from the tree when an agent pays. Each payment is a signature that the merchant has checked, and the merchant collects them on-chain together. The first start creates the accounts, collects test USDC from Blend's faucet and takes about a minute. While the demo runs, it adds more until the vault holds 30,000. Their keys are kept in `.keys/live`, which git ignores, and later starts reuse them.
 
 If Blend's faucet does not pay, the demo falls back to simulated yield, and the app says so. `NIBBLE_YIELD=simulated npm run panel` chooses that directly.
 
