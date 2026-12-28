@@ -5,10 +5,19 @@ import { ago } from './format.ts'
 import { BACKDROP, Pet, type Kind } from '../shared/Pet.tsx'
 
 const SHOWN = 6
+/** Every row is equally high, however long a name is, so that nothing below the list moves. */
+const ROW = 'grid h-24 grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-3 border-t-[1.5px] border-line sm:h-17'
 
-type Props = { sales: Sale[]; connected: boolean; merchant: string; describe: (agent: string) => { name: string; kind: Kind } }
+type Props = {
+  sales: Sale[]
+  /** Without agents no payment will come, so no space is kept for any. */
+  hasAgents: boolean
+  connected: boolean
+  merchant: string
+  describe: (agent: string) => { name: string; kind: Kind }
+}
 
-export function Payments({ sales, connected, merchant, describe }: Props) {
+export function Payments({ sales, hasAgents, connected, merchant, describe }: Props) {
   const [now, setNow] = useState(Date.now())
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1_000)
@@ -19,9 +28,9 @@ export function Payments({ sales, connected, merchant, describe }: Props) {
     <section>
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4">
         <h2 className="text-[26px]">Live payments</h2>
-        <span className="text-[15px] text-soft">{connected ? 'Straight from the merchant' : 'Reconnecting to the merchant…'}</span>
+        <span className="text-[15px] text-soft">{!connected ? 'Connecting to the merchant…' : sales.length > 0 || !hasAgents ? 'Straight from the merchant' : 'Waiting for the first payment…'}</span>
       </div>
-      {sales.length === 0 ? (
+      {sales.length === 0 && !hasAgents ? (
         <p className="border-t-[1.5px] border-line py-6 text-soft">
           No payments yet. They show up here the moment one of these agents pays {merchant}.
         </p>
@@ -32,13 +41,15 @@ export function Payments({ sales, connected, merchant, describe }: Props) {
             return (
               <li
                 key={saleKey(sale)}
-                className="grid animate-arrive grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-3 border-t-[1.5px] border-line py-2.5"
+                className={`${ROW} animate-arrive`}
               >
                 <div className={`size-11 overflow-hidden rounded-2xl ${BACKDROP[kind]}`}>
                   <Pet kind={kind} className="mx-auto mt-0.5 w-10" />
                 </div>
                 <div>
-                  <b className="font-semibold">{name}</b> bought the <span className="whitespace-nowrap">{sale.item}</span> price
+                  <span className="line-clamp-2">
+                    <b className="font-semibold">{name}</b> bought the <span className="whitespace-nowrap">{sale.item}</span> price
+                  </span>
                   <small className="block text-sm text-soft">from {merchant}</small>
                 </div>
                 <div className="text-right font-semibold">
@@ -48,6 +59,13 @@ export function Payments({ sales, connected, merchant, describe }: Props) {
               </li>
             )
           })}
+          {Array.from({ length: Math.max(0, SHOWN - sales.length) }, (_, i) => (
+            <li key={i} className={ROW} aria-hidden="true">
+              <div className="size-11 rounded-2xl bg-meadow" />
+              <div className="h-3.5 w-3/5 rounded-full bg-meadow" />
+              <div className="h-3.5 w-20 rounded-full bg-meadow" />
+            </li>
+          ))}
         </ul>
       )}
     </section>
