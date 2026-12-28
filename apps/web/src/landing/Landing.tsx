@@ -24,7 +24,7 @@ const ATTEMPTS = [
 export function Landing() {
   return (
     <>
-      <header className="flex min-h-svh flex-col overflow-hidden bg-sky text-center">
+      <header className="flex min-h-svh flex-col overflow-hidden bg-linear-to-b from-sky from-25% to-peach to-85% text-center">
         <Wide className="relative z-1 w-full">
           <nav className="flex items-center gap-x-6 py-4 text-left">
             <b className="mr-auto font-display text-[28px]">Nibble</b>
