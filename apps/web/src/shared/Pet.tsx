@@ -24,7 +24,7 @@ export function Acorn({ x = 0, y = 0, scale = 1 }: { x?: number; y?: number; sca
 function Eyes({ x, y }: { x: number; y: number }) {
   return [x - 16.25, x + 16.25].map((eye) => (
     <g key={eye}>
-      <g className="in-data-asleep:hidden">
+      <g className="origin-center [transform-box:fill-box] in-data-asleep:hidden in-data-blinking:animate-blink">
         <ellipse cx={eye} cy={y} rx="4.6" ry="5.6" fill="#22160f" />
         <circle cx={eye + 1.8} cy={y - 2} r="1.7" fill="#fff" />
       </g>
@@ -113,9 +113,17 @@ export const DRAWINGS: Record<Kind, JSX.Element> = {
   ),
 }
 
-export function Pet({ kind, className, asleep = false }: { kind: Kind; className?: string; asleep?: boolean }) {
+type PetProps = { kind: Kind; className?: string; asleep?: boolean; blinking?: boolean }
+
+export function Pet({ kind, className, asleep = false, blinking = false }: PetProps) {
   return (
-    <svg viewBox="0 -8 136 146" className={`overflow-visible ${className ?? ''}`} aria-hidden="true" data-asleep={asleep || undefined}>
+    <svg
+      viewBox="0 -8 136 146"
+      className={`overflow-visible ${className ?? ''}`}
+      aria-hidden="true"
+      data-asleep={asleep || undefined}
+      data-blinking={blinking || undefined}
+    >
       {DRAWINGS[kind]}
       {asleep && <Snore />}
     </svg>
