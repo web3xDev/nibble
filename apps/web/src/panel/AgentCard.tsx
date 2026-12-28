@@ -13,7 +13,7 @@ type Props = {
   merchantName: (address: string) => string
   status: Status
   /** Only the owner gets buttons. */
-  controls: { busy: boolean; onStop: () => void; onStart: () => void; onEdit: () => void; onCollect: () => void } | null
+  controls: { busy: boolean; doing?: string; onStop: () => void; onStart: () => void; onEdit: () => void; onCollect: () => void } | null
 }
 
 export function AgentCard({ agent, name, kind, price, merchantName, status, controls }: Props) {
@@ -53,21 +53,21 @@ export function AgentCard({ agent, name, kind, price, merchantName, status, cont
         {agent && controls && (
           <div className="mt-auto grid gap-2">
             {!agent.active && agent.openChannels > 0 && (
-              <Button disabled={controls.busy} onClick={controls.onCollect}>
+              <Button disabled={controls.busy} working={controls.doing === 'collect' && 'Collecting…'} onClick={controls.onCollect}>
                 Collect leftovers
               </Button>
             )}
             <div className="grid grid-cols-[1fr_auto] gap-2">
               {agent.active ? (
-                <Button look="stop" disabled={controls.busy} onClick={controls.onStop}>
+                <Button look="stop" disabled={controls.busy} working={controls.doing === 'stop' && 'Stopping…'} onClick={controls.onStop}>
                   Stop {name === short(agent.address) ? 'agent' : name}
                 </Button>
               ) : (
-                <Button disabled={controls.busy} onClick={controls.onStart}>
+                <Button disabled={controls.busy} working={controls.doing === 'start' && 'Starting…'} onClick={controls.onStart}>
                   Start again
                 </Button>
               )}
-              <Button disabled={controls.busy} onClick={controls.onEdit} aria-label={`Edit ${name}`}>
+              <Button disabled={controls.busy} working={(controls.doing === 'edit' && 'Saving…') || (controls.doing === 'remove' && 'Removing…')} onClick={controls.onEdit} aria-label={`Edit ${name}`}>
                 Edit
               </Button>
             </div>

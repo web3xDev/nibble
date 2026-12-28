@@ -64,7 +64,7 @@ This starts a demo that keeps running: a vault that earns **real interest on [Bl
 
 If Blend's faucet does not pay, the demo falls back to simulated yield, and the app says so. `NIBBLE_YIELD=simulated npm run panel` chooses that directly.
 
-You can watch without a wallet. To open your own vault, connect a Stellar wallet that is set to testnet. The app gives you test tokens, and from there you can deposit, add agents, change their limits, stop them and withdraw. **Get code** shows the code that connects an agent to your vault, with the addresses filled in. It buys a live price as a first test. These vaults earn simulated yield, so a small deposit pays for something within minutes.
+You can watch without a wallet. To open your own vault, connect a Stellar wallet that is set to testnet. The app gives you test tokens, and from there you can deposit, add agents, change their limits, stop them and withdraw. **Connect your agent** shows the code that connects an agent to your vault, with the addresses filled in. It buys a live price as a first test. These vaults earn simulated yield, so a small deposit pays for something within minutes.
 
 ### Put it on a server
 
@@ -86,7 +86,7 @@ Before you start, prepare the accounts:
 - **Owner, agent and merchant** each need a funded Stellar account with some XLM for transaction fees. On testnet, [Friendbot](https://developers.stellar.org/docs/tools/lab/account) funds one for free. Give the agent only a little. When you add an agent in the app, **Create one for me** makes its account for you.
 - **Owner and merchant** also need a trustline to the vault's token, usually USDC. The agent never holds the token, so it needs none.
 
-**An agent** gets a `fetch` that pays when it has to. For a vault you opened in the app, **Get code** fills this in for you:
+**An agent** gets a `fetch` that pays when it has to. For a vault you opened in the app, **Connect your agent** fills this in for you:
 
 ```ts
 import { connectAgent } from '@nibble/agent'
@@ -180,13 +180,13 @@ Transactions to look at:
 npm test
 ```
 
-runs 77 tests of the packages, the price service and the website's number handling. For the 77 contract tests you also need Rust with the `wasm32v1-none` target and [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30:
+runs 78 tests of the packages, the price service and the website's number handling. For the 77 contract tests you also need Rust with the `wasm32v1-none` target and [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30:
 
 ```bash
 npm run test:contracts
 ```
 
-They include 6,000 random steps of valid, invalid and hostile calls, half of them on a strategy that loses money. `npm run test:testnet` checks restarts and forced closes on the real network. `npm run test:mutations` breaks the code in 156 places, one at a time, and checks that the tests notice each one. It needs Python 3 and takes several minutes. GitHub runs the 77 package tests and the 77 contract tests on every pull request.
+They include 6,000 random steps of valid, invalid and hostile calls, half of them on a strategy that loses money. `npm run test:testnet` checks restarts and forced closes on the real network. `npm run test:mutations` breaks the code in 156 places, one at a time, and checks that the tests notice each one. It needs Python 3 and takes several minutes. GitHub runs the 78 package tests and the 77 contract tests on every pull request.
 
 ## What is simulated, unfinished or limited
 

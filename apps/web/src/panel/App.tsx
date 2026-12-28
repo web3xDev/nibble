@@ -1,8 +1,9 @@
 import { ContractError, Vault, VaultErrorCode, createVault, testnet, type AgentRecord, type Signer } from '@nibble/core'
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { AgentCard } from './AgentCard.tsx'
 import { AgentDialog, type AgentForm } from './AgentDialog.tsx'
 import { CodeDialog } from './CodeDialog.tsx'
+import { Progress, type Notice, type Phase } from './Progress.tsx'
 import { Payments } from './Payments.tsx'
 import { Footer } from './Footer.tsx'
 import { Logo } from '../shared/Logo.tsx'
@@ -23,8 +24,30 @@ const DEFAULT_PRICE = '0.001'
 const REFRESH_MS = 5_000
 const NOTICE_MS = 8_000
 
-type Notice = { kind: 'busy' | 'done' | 'failed'; text: string; hash?: string }
+type Task = {
+  /** Names the button that shows the progress. */
+  id: string
+  /** Shown while the wallet asks. */
+  task: string
+  done: string
+  /** Title for when it did not work. The reason goes below it. */
+  failed: string
+}
 type Open = { type: 'stop'; agent: AgentRecord } | { type: 'stopAll' } | { type: 'add' } | { type: 'code' } | { type: 'edit'; agent: AgentRecord } | null
+
+/** Tells the notice on screen when the wallet asks, and when it has answered. */
+function showingPhases(signer: Signer, update: Dispatch<SetStateAction<Notice | null>>): Signer {
+  const enter = (phase: Phase) => update((notice) => (notice?.kind === 'busy' ? { ...notice, phase } : notice))
+  return {
+    ...signer,
+    async sign(transaction) {
+      enter('wallet')
+      const signed = await signer.sign(transaction)
+      enter('sending')
+      return signed
+    },
+  }
+}
 
 export function App() {
   const { demo, failed } = useDemo()
@@ -46,7 +69,8 @@ export function App() {
   const isLoadingDemo = isDemo && !snapshot
   /** The wallet has no vault yet. */
   const isNew = watching === 'mine' && !mine
-  const busy = notice?.kind === 'busy'
+  const running = notice?.kind === 'busy' ? notice.id : undefined
+  const busy = !!running
   const vault = useMemo(() => (address && signer ? new Vault(address, { signer }) : null), [address, signer])
 
   const reloadFunds = useCallback(async () => {
@@ -62,16 +86,16 @@ export function App() {
   }, [notice])
 
   /** Runs one action of the owner and tells how it went. */
-  const act = async (text: string, done: string, action: () => Promise<{ hash: string } | void>) => {
+  const act = async ({ id, task, done, failed }: Task, action: () => Promise<{ hash: string } | void>) => {
     setOpen(null)
-    setNotice({ kind: 'busy', text })
+    setNotice({ kind: 'busy', id, task, phase: 'preparing' })
     let result: Notice
     try {
       const sent = await action()
       result = { kind: 'done', text: done, ...(sent ? { hash: sent.hash } : {}) }
     } catch (error) {
       console.error(error)
-      result = { kind: 'failed', text: explain(error) }
+      result = { kind: 'failed', title: failed, reason: explain(error) }
     }
     // Buttons stay off until the new rules are on screen: the next change is based on them.
     await Promise.all([refresh(), reloadFunds().catch(() => {})])
@@ -82,14 +106,14 @@ export function App() {
     try {
       const wallet = await connect()
       if (!wallet) return
-      setNotice({ kind: 'busy', text: 'Looking for your vault.' })
+      setNotice({ kind: 'busy', id: 'connect', task: 'Looking for your vault.', phase: 'preparing' })
       const [newest] = await findVaults(wallet.address)
-      setSigner(wallet)
+      setSigner(showingPhases(wallet, setNotice))
       setMine(newest)
       setWatching('mine')
       setNotice(null)
     } catch (error) {
-      setNotice({ kind: 'failed', text: explain(error) })
+      setNotice({ kind: 'failed', title: 'Not connected', reason: explain(error) })
     }
   }
   const disconnectWallet = () => {
@@ -112,9 +136,9 @@ export function App() {
   const merchantName = (merchant: string) => (merchant === demo?.merchant.address ? demo.merchant.name : short(merchant))
 
   const getTokens = () =>
-    act('Getting test USDC. Your wallet may ask twice.', 'You have 50,000 test USDC.', () => getTestTokens(signer!))
+    act({ id: 'tokens', task: 'Get test USDC. It may ask twice.', done: 'You have 50,000 test USDC', failed: 'No test USDC yet' }, () => getTestTokens(signer!))
   const openVault = () =>
-    act('Opening your vault. Confirm in your wallet.', 'Your vault is open. Now deposit some USDC.', async () => {
+    act({ id: 'open', task: 'Open your vault', done: 'Your vault is open', failed: 'Vault not opened' }, async () => {
       const { token, strategy } = testAssets
       const created = await createVault({ factory, token, strategy, signer: signer!, network: testnet })
       rememberVault(signer!.address, created.value)
@@ -128,7 +152,7 @@ export function App() {
     return found.filter((channel) => channel !== undefined)
   }
   const stopAgent = (agent: AgentRecord) =>
-    act(`Stopping ${nameOf(agent.address)}. Confirm in your wallet.`, `${nameOf(agent.address)} is stopped.`, async () => {
+    act({ id: `${agent.address} stop`, task: `Stop ${nameOf(agent.address)}`, done: `${nameOf(agent.address)} is stopped`, failed: 'Stopping did not finish' }, async () => {
       const sent = await vault!.updateAgent(agent.address, { ...agent, active: false })
       await refresh()
       for (const channel of await channelsOf(agent)) {
@@ -139,7 +163,7 @@ export function App() {
       return sent
     })
   const collect = (agent: AgentRecord) =>
-    act('Collecting the leftovers. Confirm in your wallet.', 'The leftovers are back in the vault.', async () => {
+    act({ id: `${agent.address} collect`, task: 'Collect the leftovers', done: 'The leftovers are back in the vault', failed: 'Not collected' }, async () => {
       let last: { hash: string } | undefined
       for (const channel of await channelsOf(agent)) {
         try {
@@ -154,7 +178,10 @@ export function App() {
     })
   const saveAgent = ({ address, name, rules }: AgentForm, isNew: boolean) => {
     saveName(address, name)
-    void act('Saving. Confirm in your wallet.', isNew ? `${name || 'The agent'} can now spend yield.` : 'Saved.', () =>
+    const task = isNew
+      ? { id: 'add', task: `Add ${name || 'the agent'}`, done: `${name || 'The agent'} can now spend yield`, failed: 'Agent not added' }
+      : { id: `${address} edit`, task: `Change ${name || 'the agent'}`, done: 'Saved', failed: 'Not saved' }
+    void act(task, () =>
       isNew ? vault!.addAgent(address, rules) : vault!.updateAgent(address, rules),
     )
   }
@@ -182,7 +209,7 @@ export function App() {
             {signer ? (
               <Button onClick={disconnectWallet} title="Disconnect">{short(signer.address)}</Button>
             ) : (
-              <Button look="main" onClick={connectWallet}>Connect wallet</Button>
+              <Button look="main" working={running === 'connect' && 'Connecting…'} onClick={connectWallet}>Connect wallet</Button>
             )}
           </div>
           <div className="flex max-w-[29rem] flex-col justify-center pt-3 pb-76 md:min-h-[430px] md:pt-6 md:pb-11">
@@ -194,7 +221,7 @@ export function App() {
               </Tab>
             </div>
             {isNew ? (
-              <OpenVault funds={funds} busy={busy} onGetTokens={getTokens} onOpenVault={openVault} />
+              <OpenVault funds={funds} busy={running} onGetTokens={getTokens} onOpenVault={openVault} />
             ) : (
               <>
                 <h1 className="text-xl font-medium">Yield {isDemo ? 'the demo' : owned ? 'your' : 'the'} agents can spend</h1>
@@ -218,7 +245,7 @@ export function App() {
       {paused ? (
         <Banner text={<><b className="font-semibold">All agents are stopped.</b> You can still withdraw your money.</>}>
           {owned && (
-            <Button disabled={busy} onClick={() => act('Starting your agents. Confirm in your wallet.', 'Your agents can spend again.', () => vault!.unpause())}>
+            <Button disabled={busy} working={running === 'startAll' && 'Starting…'} onClick={() => act({ id: 'startAll', task: 'Start your agents', done: 'Your agents can spend again', failed: 'Not started' }, () => vault!.unpause())}>
               Start them again
             </Button>
           )}
@@ -247,11 +274,11 @@ export function App() {
             <h2 className="mr-auto text-[26px]">{isNew ? 'How to start' : isDemo ? 'Demo agents' : owned ? 'Your agents' : 'Agents'}</h2>
             {owned && (
               <>
-                {demo && <Button onClick={() => setOpen({ type: 'code' })}>Get code</Button>}
-                <Button disabled={busy || freeBps < 100} title={freeBps < 100 ? 'The agents already share all of the yield' : undefined} onClick={() => setOpen({ type: 'add' })}>
+                {demo && <Button onClick={() => setOpen({ type: 'code' })}>Connect your agent</Button>}
+                <Button disabled={busy || freeBps < 100} working={running === 'add' && 'Adding…'} title={freeBps < 100 ? 'The agents already share all of the yield' : undefined} onClick={() => setOpen({ type: 'add' })}>
                   Add agent
                 </Button>
-                {agents.length > 0 && !paused && <Button look="stop" disabled={busy} onClick={() => setOpen({ type: 'stopAll' })}>Stop all</Button>}
+                {agents.length > 0 && !paused && <Button look="stop" disabled={busy} working={running === 'stopAll' && 'Stopping…'} onClick={() => setOpen({ type: 'stopAll' })}>Stop all</Button>}
               </>
             )}
           </div>
@@ -278,8 +305,9 @@ export function App() {
                     owned
                       ? {
                           busy,
+                          doing: running?.startsWith(agent.address) ? running.split(' ')[1] : undefined,
                           onStop: () => setOpen({ type: 'stop', agent }),
-                          onStart: () => act('Starting it again. Confirm in your wallet.', `${nameOf(agent.address)} can spend again.`, () => vault!.updateAgent(agent.address, { ...agent, active: true })),
+                          onStart: () => act({ id: `${agent.address} start`, task: `Start ${nameOf(agent.address)}`, done: `${nameOf(agent.address)} can spend again`, failed: 'Not started' }, () => vault!.updateAgent(agent.address, { ...agent, active: true })),
                           onEdit: () => setOpen({ type: 'edit', agent }),
                           onCollect: () => collect(agent),
                         }
@@ -291,7 +319,7 @@ export function App() {
           ) : owned ? (
             <Steps current={snapshot?.state.principal ? 3 : 2}>
               {snapshot?.state.principal ? (
-                <Button look="main" disabled={busy} onClick={() => setOpen({ type: 'add' })}>Add agent</Button>
+                <Button look="main" disabled={busy} working={running === 'add' && 'Adding…'} onClick={() => setOpen({ type: 'add' })}>Add agent</Button>
               ) : (
                 <Button look="main" onClick={chooseAmount}>Choose an amount</Button>
               )}
@@ -318,13 +346,13 @@ export function App() {
                 hasVault={!!mine}
                 state={snapshot?.state ?? null}
                 funds={funds}
-                busy={busy}
+                busy={running}
                 onConnect={connectWallet}
                 onGetTokens={getTokens}
                 onShowMine={showMine}
-                onDeposit={(amount) => act('Depositing. Confirm in your wallet.', `Deposited ${money(amount)} USDC.`, () => vault!.deposit(amount))}
-                onWithdraw={(amount) => act('Withdrawing. Confirm in your wallet.', `Withdrew ${money(amount)} USDC.`, () => vault!.withdraw(amount))}
-                onClaim={() => act('Sending the yield. Confirm in your wallet.', 'The yield is in your wallet.', () => vault!.claimUnallocated(snapshot!.state.unallocated))}
+                onDeposit={(amount) => act({ id: 'deposit', task: `Deposit ${money(amount)} USDC`, done: `Deposited ${money(amount)} USDC`, failed: 'Not deposited' }, () => vault!.deposit(amount))}
+                onWithdraw={(amount) => act({ id: 'withdraw', task: `Withdraw ${money(amount)} USDC`, done: `Withdrew ${money(amount)} USDC`, failed: 'Not withdrawn' }, () => vault!.withdraw(amount))}
+                onClaim={() => act({ id: 'claim', task: 'Send the yield to your wallet', done: 'The yield is in your wallet', failed: 'Not sent' }, () => vault!.claimUnallocated(snapshot!.state.unallocated))}
               />
             )}
           </div>
@@ -333,13 +361,7 @@ export function App() {
 
       <Footer vault={address && explorer('contract', address)} />
 
-      {notice && (
-        <div role="status" className={`fixed inset-x-4 top-3 z-10 mx-auto flex max-w-lg flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl px-5 py-3 text-white shadow-lg ${notice.kind === 'failed' ? 'bg-stop' : 'bg-forest'}`}>
-          <p className="min-w-0 flex-1">{notice.text}</p>
-          {notice.hash && <a className="link" href={explorer('tx', notice.hash)} target="_blank" rel="noreferrer">See transaction</a>}
-          {!busy && <button type="button" className="min-h-11 font-semibold hover:opacity-65" onClick={() => setNotice(null)}>Close</button>}
-        </div>
-      )}
+      <Progress notice={notice} onClose={() => setNotice(null)} />
 
       {open?.type === 'stop' && (
         <Confirm title={`Stop ${nameOf(open.agent.address)}?`} action="Stop" onClose={() => setOpen(null)} onConfirm={() => stopAgent(open.agent)}>
@@ -348,7 +370,7 @@ export function App() {
         </Confirm>
       )}
       {open?.type === 'stopAll' && (
-        <Confirm title="Stop all agents?" action="Stop all" onClose={() => setOpen(null)} onConfirm={() => act('Stopping all agents. Confirm in your wallet.', 'All agents are stopped.', () => vault!.pause())}>
+        <Confirm title="Stop all agents?" action="Stop all" onClose={() => setOpen(null)} onConfirm={() => act({ id: 'stopAll', task: 'Stop all agents', done: 'All agents are stopped', failed: 'Not stopped' }, () => vault!.pause())}>
           No agent can take yield until you start them again. Small amounts already set aside with a merchant can still be spent. You can still withdraw your money.
         </Confirm>
       )}
@@ -359,7 +381,7 @@ export function App() {
             ? {
                 agent: open.agent,
                 name: savedName(open.agent.address) ?? '',
-                onRemove: () => act('Removing it. Confirm in your wallet.', 'The agent is removed. Its unspent yield is yours.', () => vault!.removeAgent(open.agent.address)),
+                onRemove: () => act({ id: `${open.agent.address} remove`, task: `Remove ${nameOf(open.agent.address)}`, done: 'Removed. Its unspent yield is yours', failed: 'Not removed' }, () => vault!.removeAgent(open.agent.address)),
               }
             : {})}
           freeBps={freeBps}

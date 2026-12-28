@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { Account, Contract, Keypair, SorobanDataBuilder, TransactionBuilder, rpc } from '@stellar/stellar-sdk'
+import { RENT_RESERVE, prepare, testnet } from '../src/network.ts'
 import { sqliteStore } from '../src/store.ts'
 import { fromUnits, toUnits } from '../src/units.ts'
 
@@ -29,4 +31,17 @@ test('a failed update leaves the store unchanged', async () => {
   assert.deepEqual([result, await store.get('key')], ['done', { count: 2 }])
   await store.delete('key')
   assert.equal(await store.get('key'), null)
+})
+
+test('a call sets more aside than simulated, so that rent falling due cannot fail it', () => {
+  const draft = new TransactionBuilder(new Account(Keypair.random().publicKey(), '0'), { fee: '100', networkPassphrase: testnet.passphrase })
+    .addOperation(new Contract('CCBWH4EGTPHOU362S4RI4IYTHVNSUTMVR5KLM7MYSDQ5MCLVYL5QCQXV').call('name'))
+    .setTimeout(60)
+    .build()
+  const simulation = { _parsed: true, id: '1', latestLedger: 1, events: [], result: { auth: [] }, minResourceFee: '20014', transactionData: new SorobanDataBuilder().setResourceFee('20014') }
+  const prepared = prepare(draft, simulation as unknown as rpc.Api.SimulateTransactionSuccessResponse)
+  assert.equal(BigInt(prepared.fee), 100n + 20_014n + RENT_RESERVE)
+  // The network only spends what is declared inside the transaction, not just offered as its fee.
+  const { ext } = (prepared.toEnvelope() as any).value.tx
+  assert.equal(BigInt(ext.value.resourceFee), 20_014n + RENT_RESERVE)
 })

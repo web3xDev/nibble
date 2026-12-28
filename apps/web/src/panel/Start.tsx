@@ -3,7 +3,7 @@ import { money } from './format.ts'
 import type { Funds } from './wallet.ts'
 import { Button } from './ui.tsx'
 
-type OpenVaultProps = { funds: Funds | null; busy: boolean; onGetTokens: () => void; onOpenVault: () => void }
+type OpenVaultProps = { funds: Funds | null; busy?: string; onGetTokens: () => void; onOpenVault: () => void }
 
 /** Takes the place of the numbers while the connected wallet has no vault. */
 export function OpenVault({ funds, busy, onGetTokens, onOpenVault }: OpenVaultProps) {
@@ -15,12 +15,12 @@ export function OpenVault({ funds, busy, onGetTokens, onOpenVault }: OpenVaultPr
         {funds?.balance ? (
           <>
             <p>You have {money(funds.balance)} test USDC. Its yield is simulated, so it grows within minutes.</p>
-            <Button look="main" disabled={busy} onClick={onOpenVault}>Open my vault</Button>
+            <Button look="main" disabled={!!busy} working={busy === 'open' && 'Opening your vault…'} onClick={onOpenVault}>Open my vault</Button>
           </>
         ) : (
           <>
             <p>First, get some test USDC. It is free and has no real value.</p>
-            <Button look="main" disabled={busy || !funds} onClick={onGetTokens}>Get 50,000 test USDC</Button>
+            <Button look="main" disabled={!!busy || !funds} working={busy === 'tokens' && 'Getting test USDC…'} onClick={onGetTokens}>Get 50,000 test USDC</Button>
           </>
         )}
       </div>
