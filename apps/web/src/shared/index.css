@@ -19,6 +19,14 @@
   --color-honey: #ffe9b8;
   --color-stop: #b93a1e;
   --animate-arrive: arrive 0.5s ease-out;
+  --animate-snore: snore 2.8s ease-in-out infinite;
+
+  @keyframes snore {
+    50% {
+      opacity: 0.35;
+      transform: translateY(-3px);
+    }
+  }
 
   @keyframes arrive {
     from {

@@ -171,7 +171,7 @@ Transactions to look at:
 npm test
 ```
 
-runs 71 tests of the packages, the price service and the website's number handling. For the 77 contract tests you also need Rust with the `wasm32v1-none` target and [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30:
+runs 72 tests of the packages, the price service and the website's number handling. For the 77 contract tests you also need Rust with the `wasm32v1-none` target and [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30:
 
 ```bash
 npm run test:contracts

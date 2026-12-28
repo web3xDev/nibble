@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ago, money, nearLimit, parseAmount, requests, usedPercent } from '../src/panel/format.ts'
+import { ago, money, nearLimit, parseAmount, requests, statusOf, usedPercent } from '../src/panel/format.ts'
 
 test('money never shows more than there is', () => {
   assert.equal(money(500_000_000_000n), '50,000.00')
@@ -39,4 +39,16 @@ test('times read naturally, also when clocks differ', () => {
   assert.equal(ago(0, 45_000), '45 s ago')
   assert.equal(ago(0, 125_000), '2 min ago')
   assert.equal(ago(0, 7_300_000), '2 h ago')
+})
+
+test('an agent sleeps when it is stopped or done, but not while it still pays', () => {
+  const now = 1_000_000
+  const spent = { active: true, dailyLimit: 100n, dailyRemaining: 0n }
+  const hungry = { ...spent, dailyRemaining: 1n }
+  assert.equal(statusOf(hungry, false, undefined, now), 'awake')
+  assert.equal(statusOf(spent, false, undefined, now), 'done')
+  assert.equal(statusOf(spent, false, now - 59_999, now), 'awake')
+  assert.equal(statusOf(spent, false, now - 60_000, now), 'done')
+  assert.equal(statusOf({ ...hungry, active: false }, false, now, now), 'stopped')
+  assert.equal(statusOf(hungry, true, now, now), 'stopped')
 })

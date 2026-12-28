@@ -11,7 +11,7 @@ import { VaultCard } from './VaultCard.tsx'
 import { useDemo, useSales } from './demo.ts'
 import { explorer, factory, testAssets } from './deployment.ts'
 import { explain } from './errors.ts'
-import { money, nearLimit, requests, short, usedPercent } from './format.ts'
+import { money, nearLimit, requests, short, statusOf, usedPercent } from './format.ts'
 import { saveName, savedName } from './names.ts'
 import { useVault } from './vault.ts'
 import { connect, disconnect, findVaults, getTestTokens, loadFunds, rememberVault, type Funds } from './wallet.ts'
@@ -139,6 +139,8 @@ export function App() {
   const paused = snapshot?.paused ?? false
   const price = demo?.merchant.price ?? DEFAULT_PRICE
   const ours = sales.filter((sale) => agents.some((agent) => agent.address === sale.agent))
+  const status = (agent: AgentRecord) =>
+    statusOf(agent, paused, ours.find((sale) => sale.agent === agent.address)?.at, Date.now())
   const kindOf = (agent: string) => KINDS[Math.max(0, agents.findIndex((known) => known.address === agent)) % KINDS.length]!
   const hurried = paused ? undefined : agents.find((agent) => nearLimit(agent) && !dismissed.includes(agent.address))
   const freeBps = 10_000 - agents.reduce((sum, { weightBps }) => sum + weightBps, 0)
@@ -147,7 +149,7 @@ export function App() {
     <>
       <header className="relative overflow-hidden bg-linear-to-b from-sky from-25% to-peach to-85%">
         {/* Rejoins the scene when another vault is shown, so its sales start afresh. */}
-        <Scene key={address} seats={agents.map(({ address, active }) => ({ address, resting: paused || !active }))} sales={ours} />
+        <Scene key={address} seats={agents.map((agent) => ({ address: agent.address, asleep: status(agent) !== 'awake' }))} sales={ours} />
         <div className="relative mx-auto max-w-[1240px] px-4 sm:px-10">
           <div className="flex flex-wrap items-center gap-3 py-4">
             <a href="/" className="mr-auto font-display text-[27px] font-bold">Nibble</a>
@@ -240,7 +242,7 @@ export function App() {
                   kind={kindOf(agent.address)}
                   price={price}
                   merchantName={merchantName}
-                  paused={paused}
+                  status={status(agent)}
                   controls={
                     owned
                       ? {

@@ -1,4 +1,4 @@
-import { Acorn, DRAWINGS, type Kind } from './Pet.tsx'
+import { Acorn, DRAWINGS, Snore, type Kind } from './Pet.tsx'
 
 const FALL_MS = 1_000
 
@@ -48,14 +48,15 @@ export function HangingAcorns({ at, scale }: { at: [number, number][]; scale: nu
   ))
 }
 
-export function SeatedPet({ kind, place: { x, y, scale }, resting = false }: { kind: Kind; place: Place; resting?: boolean }) {
+export function SeatedPet({ kind, place: { x, y, scale }, asleep = false }: { kind: Kind; place: Place; asleep?: boolean }) {
   const [mouthX, mouthY] = MOUTHS[kind]
   return (
-    <g data-pet={kind} className={resting ? 'opacity-60 grayscale' : ''}>
+    <g data-pet={kind} data-asleep={asleep || undefined}>
       <ellipse cx={x + 68 * scale} cy={y + 138 * scale} rx={74 * scale} ry="10" fill="#3f8f4b" />
       <g transform={`translate(${x} ${y}) scale(${scale})`}>
         <g data-body>
           {DRAWINGS[kind]}
+          {asleep && <Snore />}
           <g transform={`translate(${mouthX} ${mouthY})`}>
             <g data-mouth style={{ transform: 'scale(0)' }}>
               <ellipse rx="11" ry="10" fill="#4a1711" />
