@@ -20,6 +20,13 @@ const READ_SOURCE = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF'
  */
 const EXTRA_INSTRUCTIONS = 2_000_000
 
+/**
+ * Set aside for rent, in stroops. Contracts share ledger entries whose storage
+ * is renewed by whoever comes by when it is due. That can happen between
+ * simulation and execution, and the call then fails. What is not used is returned.
+ */
+export const RENT_RESERVE = 500_000n
+
 /** Highest inclusion fee offered, in stroops. Testnet is often congested. */
 const MAX_INCLUSION_FEE = '5000000'
 
@@ -102,6 +109,13 @@ async function simulate(server: rpc.Server, transaction: ReturnType<typeof build
   return simulation
 }
 
+/** Adds the simulated resources to a call, with room for rent that falls due in the meantime. */
+export function prepare(draft: ReturnType<typeof build>, simulation: rpc.Api.SimulateTransactionSuccessResponse) {
+  const fee = String(BigInt(simulation.minResourceFee) + RENT_RESERVE)
+  simulation.transactionData.setResourceFee(fee)
+  return rpc.assembleTransaction(draft, { ...simulation, minResourceFee: fee }).build()
+}
+
 /** Runs a contract call without sending it. */
 export async function read<T>(network: Network, contract: string, method: string, args: xdr.ScVal[] = []): Promise<T> {
   const server = new rpc.Server(network.rpcUrl)
@@ -137,7 +151,7 @@ async function sendNow<T>(
 ): Promise<Sent<T>> {
   const server = new rpc.Server(network.rpcUrl)
   const draft = build(await retry(() => server.getAccount(signer.address)), contract, method, args, network)
-  const prepared = rpc.assembleTransaction(draft, await simulate(server, draft)).build()
+  const prepared = prepare(draft, await simulate(server, draft))
   const signed = TransactionBuilder.fromXDR(await signer.sign(prepared.toXDR()), network.passphrase)
   const { status, hash } = await server.sendTransaction(signed)
   if (status !== 'PENDING' && status !== 'DUPLICATE') throw new Error(`${method} was not accepted: ${status} ${hash}`)
