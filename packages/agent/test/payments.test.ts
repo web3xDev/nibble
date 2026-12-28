@@ -75,6 +75,15 @@ test('an agent opens a channel, pays, tops up and gets the rest back', async () 
   assert.equal(events.at(-1), 'channel_closed')
 })
 
+test('a shop behind a proxy that takes care of https can be paid', async () => {
+  // The shop only sees the plain http request that the proxy passes on.
+  serve = (request) => sell(new Request(request.url.replace('https:', 'http:'), request))
+  const agent = connect()
+  assert.equal((await agent.fetch(QUOTE)).status, 200)
+  assert.equal(await agent.close(QUOTE), '0.009')
+  assert.ok(requests.every(({ url }) => url.startsWith('https:')))
+})
+
 test('requests at the same time pay one by one, once each', async () => {
   const agent = connect()
   const responses = await Promise.all(Array.from({ length: 5 }, () => agent.fetch(QUOTE)))

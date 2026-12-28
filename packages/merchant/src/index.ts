@@ -59,6 +59,7 @@ export type PaymentTerms = {
   channelWasmHash: string
   minRefundWait: number
   price: string
+  /** A path on the merchant's site. The merchant may not know its own address, such as behind a proxy. */
   closeUrl: string
 }
 
@@ -157,7 +158,7 @@ export class Merchant {
     const units = toUnits(price)
     const refuse = (status: number, error: RefusalCode, detail: string): ChargeResult => ({
       paid: false,
-      response: Response.json({ error, detail, terms: this.#terms(request, price) }, { status }),
+      response: Response.json({ error, detail, terms: this.#terms(price) }, { status }),
     })
 
     const address = request.headers.get(CHANNEL_HEADER)
@@ -258,7 +259,7 @@ export class Merchant {
     return open.flat()
   }
 
-  #terms(request: Request, price: string): PaymentTerms {
+  #terms(price: string): PaymentTerms {
     const { token, network, minRefundWait, closePath } = this.#options
     return {
       recipient: this.address,
@@ -267,7 +268,7 @@ export class Merchant {
       channelWasmHash: CHANNEL_WASM_HASH,
       minRefundWait,
       price,
-      closeUrl: new URL(closePath, request.url).href,
+      closeUrl: closePath,
     }
   }
 
