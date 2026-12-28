@@ -24,11 +24,10 @@ export function Footer({ vault }: { vault?: string }) {
         <div className="grid grid-cols-2 gap-x-6 gap-y-9 sm:grid-cols-3 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
           <div className="col-span-2 sm:col-span-3 lg:col-span-1">
             <p className="font-display text-[26px] leading-tight font-semibold text-white">
-              Small bites.
-              <br />
-              Savings untouched.
+              Budgets for AI agents
             </p>
-            <p className="mt-3 max-w-[26em] text-[15px]">Runs on Stellar testnet, and the app’s vaults earn simulated yield. Not audited, so do not use real money.</p>
+            <p className="mt-2 max-w-[22em]">Deposit once. Your agents pay for what they need from the yield.</p>
+            <p className="mt-4 inline-block rounded-full border-[1.5px] border-white/60 px-3 py-1 text-sm">Testnet beta, simulated yield</p>
           </div>
           {COLUMNS.map(({ title, links }) => (
             <nav key={title} aria-label={title}>
