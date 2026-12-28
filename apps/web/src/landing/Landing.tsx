@@ -46,10 +46,10 @@ export function Landing() {
             <span className="mx-[0.04em] mb-[0.12em] inline-block -rotate-[2.5deg] rounded-[0.28em] border-[0.045em] border-bark bg-white px-[0.2em] pb-[0.06em] leading-[1.05] shadow-[0_0.075em_0_var(--color-bark)]">
               agents
             </span>{' '}
-            nibble the yield. Never the savings.
+            pay their own bills.
           </h1>
           <p className="mx-auto mt-4 mb-6 max-w-[33em] text-[clamp(1.1rem,1.7vw,1.3rem)]">
-            Put USDC in a vault on Stellar. It earns yield, and your AI agents pay for APIs and data with that yield only.
+            Deposit USDC once. What it earns pays for the APIs and data they use, and they can never touch the deposit.
           </p>
           <div className="flex flex-wrap justify-center gap-3">
             <Action href={APP}>Watch it live</Action>
