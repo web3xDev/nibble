@@ -13,7 +13,7 @@ export function Legal({ page }: { page: keyof typeof TEXTS }) {
       <header className="overflow-hidden bg-linear-to-b from-sky to-peach">
         <nav aria-label="Nibble" className="mx-auto flex max-w-[1240px] items-center px-4 py-4 sm:px-10">
           <a href="/" className="mr-auto text-[28px]"><Logo /></a>
-          <a href={APP} className="puffy inline-flex min-h-11 items-center rounded-[1.15rem] px-4.5 text-[17px] font-semibold text-white [--face:var(--color-forest)]">
+          <a href={APP} className="puffy inline-flex min-h-11 items-center rounded-[1.15rem] px-4.5 text-[17px] font-semibold text-white [--edge:#14592f] [--face:var(--color-forest)]">
             Open app
           </a>
         </nav>
