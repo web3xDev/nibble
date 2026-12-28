@@ -7,13 +7,38 @@ const LOOKS = {
   danger: '[--face:var(--color-stop)] text-white',
 }
 
-export function Button({ look = 'plain', className = '', ...props }: ComponentProps<'button'> & { look?: keyof typeof LOOKS }) {
+type ButtonProps = ComponentProps<'button'> & {
+  look?: keyof typeof LOOKS
+  /** What the button is doing right now, such as "Depositing…". */
+  working?: string | false
+}
+
+export function Button({ look = 'plain', className = '', working, disabled, children, ...props }: ButtonProps) {
   return (
     <button
       type="button"
-      className={`puffy min-h-11 rounded-[0.9rem] px-4 font-semibold [--depth:3px] [--line:2px] disabled:opacity-50 ${LOOKS[look]} ${className}`}
+      className={`puffy min-h-11 rounded-[0.9rem] px-4 font-semibold [--depth:3px] [--line:2px] ${working ? 'cursor-progress' : 'disabled:opacity-50'} ${LOOKS[look]} ${className}`}
+      disabled={disabled || !!working}
       {...props}
-    />
+    >
+      {working ? (
+        <span className="inline-flex items-center justify-center gap-2">
+          <Spinner className="size-4.5" />
+          {working}
+        </span>
+      ) : (
+        children
+      )}
+    </button>
+  )
+}
+
+export function Spinner({ className = '' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={`shrink-0 animate-spin ${className}`} fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" opacity="0.2" />
+      <path d="M12 3a9 9 0 0 1 9 9" />
+    </svg>
   )
 }
 

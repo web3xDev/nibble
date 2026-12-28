@@ -14,7 +14,8 @@ type Props = {
   /** Null while it loads. */
   state: VaultState | null
   funds: Funds | null
-  busy: boolean
+  /** The action that is running, if any. */
+  busy?: string
   onConnect: () => void
   onGetTokens: () => void
   onShowMine: () => void
@@ -40,7 +41,7 @@ function Body({ wallet, owned, hasVault, state, funds, busy, ...on }: Props) {
     return (
       <>
         <p className="text-soft">Connect a wallet on Stellar testnet to open your own vault.</p>
-        <Button look="main" onClick={on.onConnect}>Connect wallet</Button>
+        <Button look="main" working={busy === 'connect' && 'Connecting…'} onClick={on.onConnect}>Connect wallet</Button>
       </>
     )
   }
@@ -63,16 +64,16 @@ function Body({ wallet, owned, hasVault, state, funds, busy, ...on }: Props) {
         </button>
       </p>
       <div className="grid grid-cols-2 gap-2.5">
-        <Button look="main" disabled={busy || !amount} onClick={() => on.onDeposit(amount!)}>Deposit</Button>
-        <Button disabled={busy || !amount || state.principal === 0n} onClick={() => on.onWithdraw(amount!)}>Withdraw</Button>
+        <Button look="main" disabled={!!busy || !amount} working={busy === 'deposit' && 'Depositing…'} onClick={() => on.onDeposit(amount!)}>Deposit</Button>
+        <Button disabled={!!busy || !amount || state.principal === 0n} working={busy === 'withdraw' && 'Withdrawing…'} onClick={() => on.onWithdraw(amount!)}>Withdraw</Button>
       </div>
       {poor && (
-        <Button disabled={busy || !funds} onClick={on.onGetTokens}>Get 50,000 test USDC</Button>
+        <Button disabled={!!busy || !funds} working={busy === 'tokens' && 'Getting test USDC…'} onClick={on.onGetTokens}>Get 50,000 test USDC</Button>
       )}
       {state.unallocated >= 100_000n && (
         <div className="mt-1 grid gap-2 border-t-[1.5px] border-[#d3dfcd] pt-3">
           <p className="text-[15px]">{money(state.unallocated)} USDC of yield belongs to no agent.</p>
-          <Button disabled={busy} onClick={on.onClaim}>Send it to my wallet</Button>
+          <Button disabled={!!busy} working={busy === 'claim' && 'Sending…'} onClick={on.onClaim}>Send it to my wallet</Button>
         </div>
       )}
       <p className="text-[15px] text-soft">Always use Deposit. Tokens sent straight to the vault address get stuck there.</p>

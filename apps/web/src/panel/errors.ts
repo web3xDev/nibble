@@ -17,6 +17,7 @@ export function explain(error: unknown): string {
   if (error instanceof ContractError) {
     if (error.code !== undefined && REASONS[error.code]) return REASONS[error.code]!
     if (/balance is not sufficient|resulting balance/i.test(error.message)) return 'Your wallet does not hold that much.'
+    if (/failed on the ledger/.test(error.message)) return 'Stellar could not complete it. Nothing was changed. Try again.'
     return 'The contract refused this. Nothing was changed.'
   }
   const message = error instanceof Error ? error.message : (error as { message?: unknown } | null)?.message

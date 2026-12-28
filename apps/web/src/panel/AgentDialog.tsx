@@ -88,7 +88,7 @@ export function AgentDialog({ agent, name: oldName = '', freeBps, suggestedMerch
             ) : (
               <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                 <span className="text-[15px] text-soft">No address yet?</span>
-                <Button disabled={creating} onClick={create}>{creating ? 'Creating…' : 'Create one for me'}</Button>
+                <Button working={creating && 'Creating…'} onClick={create}>Create one for me</Button>
               </div>
             )}
           </div>
