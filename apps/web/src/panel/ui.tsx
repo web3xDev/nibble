@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 
 const LOOKS = {
-  plain: 'bg-white [--edge:var(--color-sand)]',
-  main: 'bg-forest text-white',
-  stop: 'bg-white text-stop [--edge:var(--color-sand)]',
-  danger: 'bg-stop text-white',
+  plain: '[--face:#fff] [--edge:var(--color-sand)]',
+  main: '[--face:var(--color-forest)] text-white',
+  stop: '[--face:#fff] text-stop [--edge:var(--color-sand)]',
+  danger: '[--face:var(--color-stop)] text-white',
 }
 
 export function Button({ look = 'plain', className = '', ...props }: ComponentProps<'button'> & { look?: keyof typeof LOOKS }) {

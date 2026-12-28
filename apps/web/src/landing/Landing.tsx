@@ -164,6 +164,6 @@ function Lead({ className = '', children }: { className?: string; children: Reac
 }
 
 function Action({ light, className = '', ...props }: ComponentProps<'a'> & { light?: boolean }) {
-  const look = light ? 'bg-white text-ink' : 'bg-forest text-white'
+  const look = light ? '[--face:#fff] text-ink' : '[--face:var(--color-forest)] text-white'
   return <a className={`puffy inline-flex min-h-13 items-center justify-center rounded-[1.15rem] px-6 text-[17px] font-semibold ${look} ${className}`} {...props} />
 }
