@@ -7,13 +7,21 @@ import { spotPrice } from './coinbase.ts'
 export const PAIRS = ['BTC-USD', 'ETH-USD', 'XLM-USD'] as const
 export const PRICE = '0.001'
 
+/** Sales that someone who opens the live feed sees right away. */
+const RECENT_SALES = 20
+
+export type Sale = { type: 'sale'; id: number; agent: string; item: string; price: string; at: number }
+
 /** Sells live crypto prices, one payment per quote. */
 export function createPriceService(options: Omit<MerchantOptions, 'onEvent' | 'closePath'>) {
-  const listeners = new Set<(event: MerchantEvent) => void>()
+  const listeners = new Set<(event: MerchantEvent | Sale) => void>()
+  const sales: Sale[] = []
+  let sold = 0
+  const emit = (event: MerchantEvent | Sale) => listeners.forEach((listener) => listener(event))
   const merchant = new Merchant({
     ...options,
     closePath: '/channels/close',
-    onEvent: (event) => listeners.forEach((listener) => listener(event)),
+    onEvent: emit,
   })
 
   const app = new Hono()
@@ -38,7 +46,12 @@ export function createPriceService(options: Omit<MerchantOptions, 'onEvent' | 'c
     const quote = await spotPrice(pair).catch(() => null)
     if (!quote) return c.json({ error: 'source_unavailable' }, 503)
     const payment = await merchant.charge(c.req.raw, PRICE)
-    return payment.paid ? payment.respond(Response.json(quote)) : payment.response
+    if (!payment.paid) return payment.response
+    const sale: Sale = { type: 'sale', id: ++sold, agent: payment.payer, item: pair, price: PRICE, at: Date.now() }
+    sales.push(sale)
+    if (sales.length > RECENT_SALES) sales.shift()
+    emit(sale)
+    return payment.respond(Response.json(quote))
   })
 
   app.post('/channels/close', (c) => merchant.handleClose(c.req.raw))
@@ -46,7 +59,9 @@ export function createPriceService(options: Omit<MerchantOptions, 'onEvent' | 'c
   // Payments happen off-chain, so this feed is the only live view of them.
   app.get('/events', (c) =>
     streamSSE(c, async (stream) => {
-      const listener = (event: MerchantEvent) => void stream.writeSSE({ event: event.type, data: JSON.stringify(event) })
+      const listener = (event: MerchantEvent | Sale) =>
+        void stream.writeSSE({ event: event.type, data: JSON.stringify(event) })
+      sales.forEach(listener)
       listeners.add(listener)
       stream.onAbort(() => void listeners.delete(listener))
       while (!stream.aborted) {
