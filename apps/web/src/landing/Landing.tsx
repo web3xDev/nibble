@@ -25,8 +25,8 @@ const ATTEMPTS = [
 export function Landing() {
   return (
     <>
-      <header className="relative overflow-hidden bg-sky pb-[calc(var(--scene)+10px)] text-center [--scene:min(64vw,clamp(320px,100svh-455px,640px))]">
-        <Wide className="relative z-1">
+      <header className="flex min-h-svh flex-col overflow-hidden bg-sky text-center">
+        <Wide className="relative z-1 w-full">
           <nav className="flex items-center gap-x-6 py-4 text-left">
             <b className="mr-auto font-display text-[28px]">Nibble</b>
             {[['How it works', '#how'], ['Safety', '#safety'], ['Developers', '#developers']].map(([label, target]) => (
@@ -36,7 +36,7 @@ export function Landing() {
             ))}
             <Action href={APP} className="min-h-11! px-4.5!">Open app</Action>
           </nav>
-          <h1 className="mx-auto mt-[clamp(1.1rem,2vw,1.75rem)] max-w-[13em] text-[clamp(2.6rem,6.4vw,4.9rem)] leading-[1.08] font-bold text-balance">
+          <h1 className="mx-auto mt-[clamp(1.1rem,2vw,1.75rem)] max-w-[13em] text-[clamp(2.6rem,min(6.4vw,10svh),6rem)] leading-[1.08] font-bold text-balance">
             Your agents nibble the yield. Never the savings.
           </h1>
           <p className="mx-auto mt-4 mb-6 max-w-[33em] text-[clamp(1.1rem,1.7vw,1.3rem)]">
@@ -47,7 +47,8 @@ export function Landing() {
             <Action href={GITHUB} light>View on GitHub</Action>
           </div>
         </Wide>
-        <Orchard className="absolute inset-x-0 bottom-0 h-(--scene) w-full" />
+        {/* The picture takes the rest of the screen. On phones it is larger, and moved so that all the animals fit. */}
+        <Orchard className="mt-5 min-h-52 w-[118%] flex-1 basis-0 translate-x-[5%] self-center sm:w-full sm:translate-x-0" />
       </header>
 
       <main>
