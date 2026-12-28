@@ -2,7 +2,7 @@ import { useEffect, type ComponentProps, type ReactNode } from 'react'
 import app from './app.webp'
 import { Calculator } from './Calculator.tsx'
 import { Code } from './Code.tsx'
-import { Eating, Growing, Heist, Planting } from './drawings.tsx'
+import { Growing, Heist, Planting, Spending } from './drawings.tsx'
 import { Footer } from '../shared/Footer.tsx'
 import { APP, GITHUB } from '../shared/links.ts'
 import { Orchard } from './Orchard.tsx'
@@ -12,7 +12,7 @@ const BLOCKED_THEFT = 'https://stellar.expert/explorer/testnet/tx/5a0d4b839f44d5
 const STEPS = [
   { title: 'You deposit USDC', picture: <Planting />, look: 'bg-[#d5e8fb]', text: 'It is your principal. Only you can withdraw it, and agents have no way to reach it.' },
   { title: 'The vault earns yield', picture: <Growing />, look: 'bg-[#ffe9b0]', text: 'The deposit is lent out in a pool, which carries its own risk. The yield is split between your agents by the shares you set.' },
-  { title: 'Agents spend the yield', picture: <Eating />, look: 'bg-[#ffd9c9]', text: 'They pay per request, up to a daily limit, and only at merchants you approved. Unspent yield comes back.' },
+  { title: 'Agents spend the yield', picture: <Spending />, look: 'bg-[#ffd9c9]', text: 'They pay per request, up to a daily limit, and only at merchants you approved. Unspent yield comes back.' },
 ]
 
 const ATTEMPTS = [
