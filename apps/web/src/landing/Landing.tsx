@@ -52,7 +52,7 @@ export function Landing() {
             Deposit <span className="whitespace-nowrap"><InlineCoin />USDC</span> once. Its yield pays for the APIs and data they use, and they can never touch the deposit.
           </p>
           <div className="flex flex-wrap justify-center gap-3">
-            <Action href={APP}>Open app</Action>
+            <Action href={APP}>Try Nibble</Action>
             <Action href={GITHUB} light>View on GitHub</Action>
           </div>
         </Wide>
@@ -122,7 +122,7 @@ export function Landing() {
           <Wide>
             <Title>Bring your own agents</Title>
             <p className="mx-auto mt-3.5 mb-6 max-w-[36em] text-lg text-balance">Set a daily limit, choose who they can pay, and stop them anytime.</p>
-            <Action href={APP}>Open app</Action>
+            <Action href={APP}>Add your agents</Action>
             <a
               href={APP}
               tabIndex={-1}
