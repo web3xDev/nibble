@@ -1,10 +1,10 @@
-import { Acorn, DRAWINGS, type Kind } from '../shared/Pet.tsx'
+import { Acorn, DRAWINGS, type Kind } from './Pet.tsx'
 import { APP, FACTORY, GITHUB } from './links.ts'
 
 const COLUMNS = [
   {
     title: 'Product',
-    links: [['Open app', APP], ['How it works', '#how'], ['Safety', '#safety']],
+    links: [['Open app', APP], ['How it works', '/#how'], ['Safety', '/#safety']],
   },
   {
     title: 'Developers',
@@ -16,7 +16,8 @@ const COLUMNS = [
   },
 ] as const
 
-export function Footer() {
+/** `vault` is the explorer page of the vault on screen. */
+export function Footer({ vault }: { vault?: string }) {
   return (
     <footer className="overflow-hidden bg-forest text-white">
       <div className="mx-auto max-w-[1240px] px-4 pt-[clamp(3rem,5vw,4.5rem)] sm:px-10">
@@ -27,13 +28,13 @@ export function Footer() {
               <br />
               Savings untouched.
             </p>
-            <p className="mt-3 max-w-[24em] text-[15px]">Runs on Stellar testnet, where the demo’s yield is simulated. Not audited, so do not use real money.</p>
+            <p className="mt-3 max-w-[26em] text-[15px]">Runs on Stellar testnet, and the app’s vaults earn simulated yield. Not audited, so do not use real money.</p>
           </div>
           {COLUMNS.map(({ title, links }) => (
             <nav key={title} aria-label={title}>
               <h2 className="font-sans text-[15px] font-semibold text-white">{title}</h2>
               <ul className="mt-1.5">
-                {links.map(([label, target]) => (
+                {[...links, ...(title === 'Developers' && vault ? [['This vault on testnet', vault] as const] : [])].map(([label, target]) => (
                   <li key={label}>
                     <a href={target} className="inline-block py-1.5 hover:text-sky hover:underline">
                       {label}

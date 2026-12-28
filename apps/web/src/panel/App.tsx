@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { AgentCard } from './AgentCard.tsx'
 import { AgentDialog, type AgentForm } from './AgentDialog.tsx'
 import { Payments } from './Payments.tsx'
+import { Footer } from '../shared/Footer.tsx'
 import { KINDS } from '../shared/Pet.tsx'
 import { Scene } from './Scene.tsx'
 import { Button, Dialog, useGlide } from './ui.tsx'
@@ -141,7 +142,6 @@ export function App() {
   const kindOf = (agent: string) => KINDS[Math.max(0, agents.findIndex((known) => known.address === agent)) % KINDS.length]!
   const hurried = paused ? undefined : agents.find((agent) => nearLimit(agent) && !dismissed.includes(agent.address))
   const freeBps = 10_000 - agents.reduce((sum, { weightBps }) => sum + weightBps, 0)
-  const simulated = snapshot?.strategy === testAssets.strategy
 
   return (
     <>
@@ -289,15 +289,7 @@ export function App() {
         </div>
       </main>
 
-      <footer className="bg-forest text-[15px] text-white">
-        <div className="mx-auto flex max-w-[1240px] flex-wrap justify-between gap-x-8 gap-y-2 px-4 py-6 sm:px-10">
-          <p>Running on Stellar testnet with test tokens.{simulated && ' The yield in this vault is simulated.'}</p>
-          <p className="flex gap-5">
-            {address && <a className="underline" href={explorer('contract', address)}>Vault on Stellar Expert</a>}
-            <a className="underline" href="https://github.com/web3xDev/nibble">GitHub</a>
-          </p>
-        </div>
-      </footer>
+      <Footer vault={address && explorer('contract', address)} />
 
       {notice && (
         <div role="status" className={`fixed inset-x-4 bottom-4 z-10 mx-auto flex max-w-xl flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl px-5 py-3 text-white shadow-lg ${notice.kind === 'failed' ? 'bg-stop' : 'bg-forest'}`}>

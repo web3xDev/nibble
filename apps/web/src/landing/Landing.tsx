@@ -1,9 +1,9 @@
-import type { ComponentProps, ReactNode } from 'react'
+import { useEffect, type ComponentProps, type ReactNode } from 'react'
 import { Calculator } from './Calculator.tsx'
 import { Code } from './Code.tsx'
 import { Eating, Growing, Heist, Planting } from './drawings.tsx'
-import { Footer } from './Footer.tsx'
-import { APP, GITHUB } from './links.ts'
+import { Footer } from '../shared/Footer.tsx'
+import { APP, GITHUB } from '../shared/links.ts'
 import { Orchard } from './Orchard.tsx'
 
 const BLOCKED_THEFT = 'https://stellar.expert/explorer/testnet/tx/5a0d4b839f44d59a00dc63db7f850f1ad78397d996882cbfb6376d0d2a087ef8'
@@ -22,6 +22,11 @@ const ATTEMPTS = [
 ]
 
 export function Landing() {
+  // The page is drawn after it loads, too late for the browser to find the section a link points to.
+  useEffect(() => {
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView()
+  }, [])
+
   return (
     <>
       <header className="flex min-h-svh flex-col overflow-hidden bg-linear-to-b from-sky from-25% to-peach to-85% text-center">
