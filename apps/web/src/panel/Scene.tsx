@@ -54,15 +54,18 @@ export function Scene({ seats, sales }: { seats: Seat[]; sales: Sale[] }) {
       preserveAspectRatio="xMidYMax slice"
       role="img"
       aria-label="A tree full of acorns. The agents sit below it and eat the acorns that fall."
-      className="absolute inset-x-0 bottom-0 mx-auto h-72 w-full max-w-md overflow-visible md:left-auto md:mx-0 md:w-[57%] md:max-w-none"
+      className="absolute inset-x-0 bottom-0 mx-auto h-72 w-full max-w-md overflow-visible md:left-auto md:mx-0 md:w-[57%] md:right-[max(0px,calc(50%-680px))] md:max-w-[760px]"
     >
       <circle cx="690" cy="170" r="56" fill="#fff6d2" />
-      <Cloud x={660} y={225} scale={0.8} />
-      <path d="M-1200 520V470Q-500 470 0 400Q180 290 400 350T800 300H1200V520Z" fill="#a9cf6d" />
-      <path d="M60 520Q220 380 460 400T800 380H1200V520Z" fill="#7fbf62" />
+      {/* On tablets it would sit behind the text. */}
+      <g className="md:max-lg:hidden">
+        <Cloud x={70} y={90} scale={0.8} />
+      </g>
+      <path d="M-2600 520V470H-1200Q-500 470 0 400Q180 290 400 350T800 300Q890 245 1080 270T1500 340T2600 380V520Z" fill="#a9cf6d" />
+      <path d="M60 520Q220 380 460 400T800 380Q880 348 1050 370T1500 420T2600 430V520Z" fill="#7fbf62" />
       <Tree />
       <HangingAcorns at={ACORNS} scale={1.25} />
-      <path d="M-1200 520V505Q-500 505 0 462Q200 420 430 452T800 440H1200V520Z" fill="#58ad5f" />
+      <path d="M-2600 520V505H-1200Q-500 505 0 462Q200 420 430 452T800 440Q880 415 1050 430T1500 470T2600 480V520Z" fill="#58ad5f" />
       {seats.slice(0, KINDS.length).map(({ address, resting }, i) => (
         <SeatedPet key={address} kind={KINDS[i]!} place={SEATS[KINDS[i]!]} resting={resting} />
       ))}
