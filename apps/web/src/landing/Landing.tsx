@@ -1,4 +1,5 @@
 import { useEffect, type ComponentProps, type ReactNode } from 'react'
+import app from './app.webp'
 import { Calculator } from './Calculator.tsx'
 import { Code } from './Code.tsx'
 import { Eating, Growing, Heist, Planting } from './drawings.tsx'
@@ -121,11 +122,24 @@ export function Landing() {
           <Code />
         </Band>
 
-        <Band className="bg-sky text-center">
-          <Title>Watch three agents live on it</Title>
-          <p className="mt-3.5 mb-6 text-lg">No wallet needed. Every falling acorn in the app is a real payment on testnet.</p>
-          <Action href={APP}>Open app</Action>
-        </Band>
+        <section className="pt-[clamp(3.5rem,7vw,6rem)] text-center">
+          <Wide>
+            <Title>See it running</Title>
+            <p className="mt-3.5 mb-6 text-lg text-balance">Three agents, one vault, live on testnet. No wallet needed.</p>
+            <Action href={APP}>Open app</Action>
+            <a
+              href={APP}
+              tabIndex={-1}
+              aria-hidden="true"
+              className="mx-auto mt-12 block max-w-[1000px] overflow-hidden rounded-t-[1.4rem] border-[2.5px] border-b-0 border-bark"
+            >
+              <span className="flex gap-1.5 border-b-[2.5px] border-bark bg-honey px-4 py-3">
+                {[0, 1, 2].map((dot) => <i key={dot} className="size-2.5 rounded-full bg-bark" />)}
+              </span>
+              <img src={app} alt="" width="2048" height="710" loading="lazy" className="block w-[45rem] max-w-none sm:w-full" />
+            </a>
+          </Wide>
+        </section>
       </main>
 
       <Footer />
