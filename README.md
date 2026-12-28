@@ -60,7 +60,7 @@ It prints links to its transactions, so you can check them in a block explorer. 
 npm run panel
 ```
 
-This starts a demo that keeps running: a vault, three agents that buy live prices, and a web panel at <http://127.0.0.1:8787/app/>. Every acorn that falls from the tree is a real payment. The first start creates the accounts and takes about a minute. Their keys are kept in `.keys/live`, which git ignores, and later starts reuse them.
+This starts a demo that keeps running: a vault, three agents that buy live prices, and the website at <http://127.0.0.1:8787>, with the panel under `/app/`. Every acorn that falls from the tree is a real payment. The first start creates the accounts and takes about a minute. Their keys are kept in `.keys/live`, which git ignores, and later starts reuse them.
 
 You can watch without a wallet. To open your own vault, connect a Stellar wallet that is set to testnet. The panel gives you test tokens, and from there you can deposit, add agents, change their limits, stop them and withdraw.
 
@@ -152,7 +152,7 @@ Transactions to look at:
 | `contracts/demo-faucet` | Hands out worthless tokens for the demo |
 | `packages/core`, `packages/agent`, `packages/merchant` | TypeScript packages for owners, agents and sellers |
 | `services/prices` | Example merchant that sells live Coinbase prices |
-| `apps/web` | The panel, built with React and Tailwind CSS |
+| `apps/web` | The landing page and the panel, built with React and Tailwind CSS |
 | `examples` | The demos and the testnet checks |
 
 ## Tests
@@ -161,7 +161,7 @@ Transactions to look at:
 npm test
 ```
 
-runs 61 tests of the packages, the price service and the panel's number handling. For the 77 contract tests you also need Rust with the `wasm32v1-none` target and [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30:
+runs 62 tests of the packages, the price service and the website's number handling. For the 77 contract tests you also need Rust with the `wasm32v1-none` target and [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30:
 
 ```bash
 npm run test:contracts
