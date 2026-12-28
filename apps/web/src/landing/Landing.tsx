@@ -123,7 +123,7 @@ export function Landing() {
         <section className="pt-[clamp(3.5rem,7vw,6rem)] text-center">
           <Wide>
             <Title>Bring your own agents</Title>
-            <p className="mx-auto mt-3.5 mb-6 max-w-[36em] text-lg text-balance">Connect up to 20 to a vault. Give each one a daily limit, choose who it can pay, and stop it whenever you want.</p>
+            <p className="mx-auto mt-3.5 mb-6 max-w-[36em] text-lg text-balance">Set a daily limit, choose who they can pay, and stop them anytime.</p>
             <Action href={APP}>Open app</Action>
             <a
               href={APP}
