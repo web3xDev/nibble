@@ -27,6 +27,16 @@ export function Tree() {
   )
 }
 
+export function Cloud({ x, y, scale }: { x: number; y: number; scale: number }) {
+  return (
+    <path
+      transform={`translate(${x} ${y}) scale(${scale})`}
+      d="M0 40Q-26 40-26 20Q-26 2-4 2Q6-22 34-18Q58-32 76-6Q106-8 106 18Q106 40 80 40Z"
+      fill="#ffeedd"
+    />
+  )
+}
+
 /** Acorns that `dropAcorn` can pick. */
 export function HangingAcorns({ at, scale }: { at: [number, number][]; scale: number }) {
   return at.map(([x, y]) => (

@@ -145,21 +145,21 @@ export function App() {
 
   return (
     <>
-      <header className="relative overflow-hidden bg-deep text-white">
+      <header className="relative overflow-hidden bg-linear-to-b from-sky from-25% to-peach to-85%">
         {/* Rejoins the scene when another vault is shown, so its sales start afresh. */}
         <Scene key={address} seats={agents.map(({ address, active }) => ({ address, resting: paused || !active }))} sales={ours} />
         <div className="relative mx-auto max-w-[1240px] px-4 sm:px-10">
           <div className="flex flex-wrap items-center gap-3 py-4">
             <a href="/" className="mr-auto font-display text-[27px] font-bold">Nibble</a>
             {mine && (
-              <div className="flex rounded-xl bg-white/15 p-1 text-[15px] font-semibold">
+              <div className="flex rounded-xl bg-white/45 p-1 text-[15px] font-semibold">
                 {(['demo', 'mine'] as const).map((which) => (
                   <button
                     key={which}
                     type="button"
                     aria-pressed={watching === which}
                     onClick={() => setWatching(which)}
-                    className="min-h-9 rounded-lg px-3 aria-pressed:bg-white aria-pressed:text-ink"
+                    className="min-h-9 rounded-lg px-3 aria-pressed:bg-white"
                   >
                     {which === 'demo' ? 'Demo vault' : 'My vault'}
                   </button>
@@ -167,24 +167,24 @@ export function App() {
               </div>
             )}
             {signer ? (
-              <Button look="gold" onClick={disconnectWallet} title="Disconnect">{short(signer.address)}</Button>
+              <Button onClick={disconnectWallet} title="Disconnect">{short(signer.address)}</Button>
             ) : (
-              <Button look="gold" onClick={connectWallet}>Connect wallet</Button>
+              <Button onClick={connectWallet}>Connect wallet</Button>
             )}
           </div>
           <div className="flex max-w-[29rem] flex-col justify-center pt-3 pb-76 md:min-h-[430px] md:pt-6 md:pb-11">
-            <h1 className="text-xl font-medium text-[#dcebdd]">Yield your agents can spend</h1>
+            <h1 className="text-xl font-medium">Yield your agents can spend</h1>
             {snapshot ? (
               <>
                 <Spendable key={address} units={agents.reduce((sum, { credit }) => sum + credit, 0n)} price={price} />
-                <div className="mt-7 max-w-[23rem] rounded-2xl bg-white px-5 py-4 text-ink">
+                <div className="mt-7 max-w-[23rem] rounded-2xl bg-white px-5 py-4">
                   <p className="text-[15px] text-soft">{owned ? 'Your principal' : 'Principal'}</p>
                   <div className="font-display text-3xl font-semibold">{money(snapshot.state.principal)} USDC</div>
                   <p className="text-[15px] text-soft">Agents cannot touch this.</p>
                 </div>
               </>
             ) : (
-              <p className="mt-3 text-lg text-[#dcebdd]" role="status">
+              <p className="mt-3 text-lg" role="status">
                 {(failed && watching === 'demo') || stale ? 'Cannot reach the vault right now. Trying again…' : 'Reading the vault from Stellar…'}
               </p>
             )}
@@ -289,7 +289,7 @@ export function App() {
         </div>
       </main>
 
-      <footer className="bg-deep text-[15px] text-mist">
+      <footer className="bg-forest text-[15px] text-white">
         <div className="mx-auto flex max-w-[1240px] flex-wrap justify-between gap-x-8 gap-y-2 px-4 py-6 sm:px-10">
           <p>Running on Stellar testnet with test tokens.{simulated && ' The yield in this vault is simulated.'}</p>
           <p className="flex gap-5">
@@ -300,7 +300,7 @@ export function App() {
       </footer>
 
       {notice && (
-        <div role="status" className={`fixed inset-x-4 bottom-4 z-10 mx-auto flex max-w-xl flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl px-5 py-3 text-white shadow-lg ${notice.kind === 'failed' ? 'bg-stop' : 'bg-ink'}`}>
+        <div role="status" className={`fixed inset-x-4 bottom-4 z-10 mx-auto flex max-w-xl flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl px-5 py-3 text-white shadow-lg ${notice.kind === 'failed' ? 'bg-stop' : 'bg-forest'}`}>
           <p className="min-w-0 flex-1">{notice.text}</p>
           {notice.hash && <a className="underline" href={explorer('tx', notice.hash)} target="_blank" rel="noreferrer">See transaction</a>}
           {!busy && <button type="button" className="min-h-11 font-semibold" onClick={() => setNotice(null)}>Close</button>}
@@ -344,7 +344,7 @@ function Spendable({ units, price }: { units: bigint; price: string }) {
       <div className="mt-1 font-display text-[clamp(3.4rem,8vw,5.25rem)] leading-tight font-bold whitespace-nowrap">
         {money(shown)} <small className="text-[0.4em] font-semibold">USDC</small>
       </div>
-      <p className="text-lg text-[#dcebdd]">
+      <p className="text-lg">
         Pays for {requests(shown, price)} requests at {price} USDC each
       </p>
     </>
