@@ -80,8 +80,7 @@ export function Landing() {
           <div>
             <Title>How much could they nibble?</Title>
             <Lead>
-              At a tenth of a cent per request, even a modest deposit keeps an agent busy. The deposit stays yours: take it back whenever the
-              yield source has the funds free.
+              Move the slider to see how many requests your yield pays for. Your agents never spend the deposit itself.
             </Lead>
           </div>
           <Calculator />
