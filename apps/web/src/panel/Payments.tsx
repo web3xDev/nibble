@@ -14,14 +14,15 @@ type Props = {
   sales: Sale[]
   /** The latest one. */
   settlement?: Settlement
-  /** Without agents no payment will come, so no space is kept for any. */
   hasAgents: boolean
+  /** It is not known yet whether there are payments. */
+  isLoading: boolean
   connected: boolean
   merchant: string
   describe: (agent: string) => { name: string; kind: Kind }
 }
 
-export function Payments({ sales, settlement, hasAgents, connected, merchant, describe }: Props) {
+export function Payments({ sales, settlement, hasAgents, isLoading, connected, merchant, describe }: Props) {
   const [now, setNow] = useState(Date.now())
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1_000)
@@ -32,12 +33,12 @@ export function Payments({ sales, settlement, hasAgents, connected, merchant, de
     <section>
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4">
         <h2 className="text-[26px]">Live payments</h2>
-        <span className="text-[15px] text-soft">{!connected ? 'Connecting to the merchant…' : sales.length > 0 || !hasAgents ? 'Straight from the merchant' : 'Waiting for the first payment…'}</span>
+        <span className="text-[15px] text-soft">{connected ? 'Straight from the merchant' : 'Connecting to the merchant…'}</span>
       </div>
       {settlement && <Settled settlement={settlement} now={now} />}
-      {sales.length === 0 && !hasAgents ? (
+      {sales.length === 0 && !isLoading ? (
         <p className="border-t-[1.5px] border-line py-6 text-soft">
-          No payments yet. They show up here the moment one of these agents pays {merchant}.
+          No payments yet. {hasAgents ? `They show up here as soon as an agent pays ${merchant}.` : 'Add an agent first.'}
         </p>
       ) : (
         <ul>
@@ -64,7 +65,7 @@ export function Payments({ sales, settlement, hasAgents, connected, merchant, de
               </li>
             )
           })}
-          {Array.from({ length: Math.max(0, SHOWN - sales.length) }, (_, i) => (
+          {isLoading && Array.from({ length: Math.max(0, SHOWN - sales.length) }, (_, i) => (
             <li key={i} className={ROW} aria-hidden="true">
               <div className="size-11 rounded-2xl bg-meadow" />
               <div className="h-3.5 w-3/5 rounded-full bg-meadow" />

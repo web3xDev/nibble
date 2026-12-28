@@ -42,7 +42,8 @@ export function useSales(): { sales: Sale[]; settlements: Settlement[]; connecte
   const [connected, setConnected] = useState(false)
   useEffect(() => {
     const events = new EventSource('/events')
-    events.onopen = () => setConnected(true)
+    // The merchant first repeats its latest sales and then sends a ping.
+    events.addEventListener('ping', () => setConnected(true))
     events.onerror = () => setConnected(false)
     events.addEventListener('sale', ({ data }: MessageEvent<string>) => {
       const sale = JSON.parse(data) as Sale

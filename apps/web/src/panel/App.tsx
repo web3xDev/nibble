@@ -348,7 +348,8 @@ export function App() {
             <Payments
               sales={ours}
               settlement={settlements.find(({ agent }) => agents.some(({ address }) => address === agent))}
-              hasAgents={isLoadingDemo || agents.length > 0}
+              hasAgents={agents.length > 0}
+              isLoading={!snapshot || !connected}
               connected={connected}
               merchant={demo?.merchant.name ?? 'the merchant'}
               describe={(agent) => ({ name: nameOf(agent), kind: kindOf(agent) })}
