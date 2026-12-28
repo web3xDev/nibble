@@ -320,3 +320,14 @@ test('the merchant sends one closing transaction at a time', async () => {
   assert.equal([...chain.channels.values()].filter((channel) => channel.withdrawn === UNITS).length, 3)
   assert.equal(chain.maxUnconfirmed.get(shop.publicKey()), 1)
 })
+
+test('an agent buys from a merchant that uses the short way to sell', async () => {
+  merchant = openShop({ challengeSecret: undefined })
+  serve = merchant.sell('0.001', () => Response.json({ answer: 42 }))
+  const agent = connect({ merchants: { [SHOP]: shop.publicKey() } })
+  assert.deepEqual(await (await agent.fetch(QUOTE)).json(), { answer: 42 })
+  assert.deepEqual(await (await agent.fetch(QUOTE)).json(), { answer: 42 })
+  assert.deepEqual([agent.spent, await signed()], ['0.002', 2n * UNITS])
+  assert.equal(await agent.close(QUOTE), '0.008')
+  merchant.stop()
+})

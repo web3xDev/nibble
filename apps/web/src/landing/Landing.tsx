@@ -104,7 +104,7 @@ export function Landing() {
           <div>
             <Title>A fetch that pays for itself</Title>
             <Lead className="text-[#dcebdd]">
-              Give your agent one function. When an API asks for payment, Nibble signs it and sends the request again. Payments run over
+              Your agent gets one function that pays when an API asks for money. Your API needs one line to charge for an answer. Payments run over
               Stellar’s MPP channels, so thousands of requests settle in a few transactions.
             </Lead>
             <Action href={`${GITHUB}#use-it`} light className="mt-6">Read the guide</Action>

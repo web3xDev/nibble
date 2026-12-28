@@ -372,3 +372,102 @@ test('only the agent can ask to close its channel', async () => {
   // Nothing was signed, so there is nothing to collect and no transaction.
   assert.equal(await close(key, Date.now()), 200)
 })
+
+/** Sends one request to a handler from `sell`, with a payment if the customer is given. */
+async function buy(handle: (request: Request) => Promise<Response>, agent?: Customer, init: RequestInit = {}) {
+  const send = (authorization?: string) => {
+    const { headers } = request(agent?.channel, authorization)
+    return handle(new Request(URL_, { ...init, headers }))
+  }
+  const refusal = await send()
+  return agent ? send(await agent.client.createCredential(refusal)) : refusal
+}
+
+test('selling an answer asks for the money first and gives one answer per payment', async () => {
+  let answers = 0
+  const handle = merchant.sell(PRICE, () => Response.json({ answer: ++answers }))
+  const agent = customer()
+  assert.equal((await buy(handle)).status, 402)
+  assert.equal(answers, 0, 'no work is done for someone who does not try to pay')
+  const response = await buy(handle, agent)
+  assert.deepEqual([response.status, await response.json()], [200, { answer: 1 }])
+  assert.ok(response.headers.has('Payment-Receipt'))
+  assert.equal(await signedTotal(agent.channel), String(UNITS))
+  merchant.stop()
+})
+
+test('selling does not hand out the answer for a bad payment', async () => {
+  const handle = merchant.sell(PRICE, () => Response.json({ secret: 42 }))
+  const agent = customer()
+  const thief = { ...agent, client: wallet(Keypair.random(), agent.channel) }
+  const response = await buy(handle, thief)
+  assert.equal(response.status, 402)
+  assert.doesNotMatch(await response.text(), /42/)
+  assert.equal(await signedTotal(agent.channel), undefined)
+  merchant.stop()
+})
+
+test('an answer that fails costs nothing', async () => {
+  const agent = customer()
+  const broken = merchant.sell(PRICE, () => Response.json({ error: 'source_unavailable' }, { status: 503 }))
+  assert.equal((await buy(broken, agent)).status, 503)
+  const crashing = merchant.sell(PRICE, async () => Promise.reject(new Error('Out of stock')))
+  await assert.rejects(buy(crashing, agent), /Out of stock/)
+  assert.equal(await signedTotal(agent.channel), undefined)
+  merchant.stop()
+})
+
+test('an answer can read what the agent sent', async () => {
+  const handle = merchant.sell(PRICE, async (request) => new Response((await request.text()).toUpperCase()))
+  const response = await buy(handle, customer(), { method: 'POST', body: 'hello' })
+  assert.equal(await response.text(), 'HELLO')
+  merchant.stop()
+})
+
+test('a price that makes no sense is noticed when selling starts, not when someone pays', () => {
+  assert.throws(() => merchant.sell('free', () => new Response()))
+})
+
+test('selling also answers requests to close a channel', async () => {
+  const handle = merchant.sell(PRICE, () => new Response('sold'))
+  const agent = customer()
+  await buy(handle, agent)
+  const timestamp = Date.now()
+  const signature = Buffer.from(agent.key.sign(closeRequestMessage(agent.channel, timestamp))).toString('hex')
+  const body = JSON.stringify({ channel: agent.channel, timestamp, signature })
+  const response = await handle(new Request(new URL('/channels/close', URL_), { method: 'POST', body }))
+  assert.equal(response.status, 200)
+  assert.equal(chain.channels.get(agent.channel)!.withdrawn, UNITS)
+  merchant.stop()
+})
+
+test('selling starts collecting without being told to', async (t) => {
+  const agent = customer()
+  await pay(agent)
+  chain.channels.get(agent.channel)!.closesAt = LEDGER + 60
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  merchant = openShop()
+  merchant.sell(PRICE, () => new Response())
+  await new Promise((resolve) => setTimeout(resolve, 100))
+  t.mock.timers.tick(10_000)
+  t.mock.timers.reset()
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  merchant.stop()
+  assert.equal(chain.channels.get(agent.channel)!.withdrawn, UNITS)
+})
+
+test('without a challenge secret, only the merchant itself can issue payment requests', async () => {
+  const agent = customer()
+  merchant = openShop({ challengeSecret: undefined })
+  const early = await agent.client.createCredential((await ask(agent.channel)).response)
+  merchant = openShop({ challengeSecret: undefined })
+  assert.equal((await ask(agent.channel, early)).paid, true, 'a payment request is still good after a restart')
+
+  // Everything an outsider knows, or a secret that is used as it is, must not work.
+  for (const guess of [shop.publicKey(), shop.secret()]) {
+    merchant = openShop({ challengeSecret: guess })
+    const forged = await agent.client.createCredential((await ask(agent.channel)).response)
+    merchant = openShop({ challengeSecret: undefined })
+    assert.equal((await ask(agent.channel, forged)).paid, false)
+  }
+})
