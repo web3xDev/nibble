@@ -110,8 +110,8 @@ export function AgentDialog({ agent, name: oldName = '', freeBps, suggestedMerch
         </label>
         {problem && <p role="alert" className="font-semibold text-stop">{problem}</p>}
         <div className="grid grid-cols-2 gap-2.5">
-          <Button onClick={onClose}>Cancel</Button>
           <Button look="main" type="submit">{agent ? 'Save' : 'Add agent'}</Button>
+          <Button onClick={onClose}>Cancel</Button>
         </div>
         {onRemove && (
           <Button look="stop" onClick={onRemove}>
