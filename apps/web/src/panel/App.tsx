@@ -169,7 +169,7 @@ export function App() {
             {signer ? (
               <Button onClick={disconnectWallet} title="Disconnect">{short(signer.address)}</Button>
             ) : (
-              <Button onClick={connectWallet}>Connect wallet</Button>
+              <Button look="main" onClick={connectWallet}>Connect wallet</Button>
             )}
           </div>
           <div className="flex max-w-[29rem] flex-col justify-center pt-3 pb-76 md:min-h-[430px] md:pt-6 md:pb-11">
