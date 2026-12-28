@@ -1,8 +1,10 @@
 import type { AgentRecord, AgentRules } from '@nibble/core'
 import { StrKey } from '@stellar/stellar-sdk'
 import { useState, type FormEvent } from 'react'
+import { explain } from './errors.ts'
 import { parseAmount, plain } from './format.ts'
-import { Button, Dialog, Field } from './ui.tsx'
+import { Button, CopyButton, Dialog, Field } from './ui.tsx'
+import { createAgentAccount } from './wallet.ts'
 
 export type AgentForm = { address: string; name: string; rules: AgentRules }
 
@@ -18,6 +20,8 @@ type Props = {
   onClose: () => void
 }
 
+const envLine = (secret: string) => `AGENT_SECRET=${secret}`
+
 export function AgentDialog({ agent, name: oldName = '', freeBps, suggestedMerchant = '', onSave, onRemove, onClose }: Props) {
   const [name, setName] = useState(oldName)
   const [address, setAddress] = useState(agent?.address ?? '')
@@ -25,7 +29,23 @@ export function AgentDialog({ agent, name: oldName = '', freeBps, suggestedMerch
   const [limit, setLimit] = useState(agent ? plain(agent.dailyLimit) : '1')
   const [merchants, setMerchants] = useState((agent?.merchants ?? [suggestedMerchant]).join('\n'))
   const [problem, setProblem] = useState('')
+  const [creating, setCreating] = useState(false)
+  const [created, setCreated] = useState<{ address: string; secret: string }>()
+  const [copied, setCopied] = useState(false)
   const most = ((agent?.weightBps ?? 0) + freeBps) / 100
+
+  const create = async () => {
+    setCreating(true)
+    setProblem('')
+    try {
+      const account = await createAgentAccount()
+      setCreated(account)
+      setAddress(account.address)
+    } catch (error) {
+      setProblem(explain(error))
+    }
+    setCreating(false)
+  }
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -39,6 +59,7 @@ export function AgentDialog({ agent, name: oldName = '', freeBps, suggestedMerch
       return setProblem('A merchant address must start with G or C.')
     }
     if (shops.includes(address.trim())) return setProblem('An agent cannot be its own merchant: it could pay itself.')
+    if (created?.address === address.trim() && !copied) return setProblem('Copy the secret key first. You cannot see it again.')
     onSave({ address: address.trim(), name: name.trim(), rules: { weightBps, dailyLimit, merchants: shops, active: agent?.active ?? true } })
   }
 
@@ -47,14 +68,30 @@ export function AgentDialog({ agent, name: oldName = '', freeBps, suggestedMerch
       <form onSubmit={submit} className="mt-4 grid gap-4">
         <Field id="agent-name" label="Name" hint="Only saved in this browser." value={name} maxLength={24} onChange={(e) => setName(e.target.value)} />
         {!agent && (
-          <Field
-            id="agent-address"
-            label="Agent’s Stellar address"
-            hint="The public address, never the secret key."
-            placeholder="G…"
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-          />
+          <div>
+            <Field
+              id="agent-address"
+              label="Agent’s Stellar address"
+              placeholder="G…"
+              value={address}
+              readOnly={creating || !!created}
+              onChange={(e) => setAddress(e.target.value)}
+            />
+            {created ? (
+              <div className="mt-2.5 grid gap-3 rounded-2xl bg-honey p-4">
+                <p className="text-[15px]">
+                  <b className="font-semibold">This is your agent’s secret key.</b> Put it in your agent’s .env file. You only see it once.
+                </p>
+                <code className="rounded-xl bg-white px-3 py-2 text-[13px] break-all">{envLine(created.secret)}</code>
+                <CopyButton text={envLine(created.secret)} label="Copy secret key" onCopied={() => setCopied(true)} />
+              </div>
+            ) : (
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                <span className="text-[15px] text-soft">No address yet?</span>
+                <Button disabled={creating} onClick={create}>{creating ? 'Creating…' : 'Create one for me'}</Button>
+              </div>
+            )}
+          </div>
         )}
         <div className="grid grid-cols-2 gap-3">
           <Field id="agent-share" label="Share of yield, %" inputMode="decimal" value={share} onChange={(e) => setShare(e.target.value)} />

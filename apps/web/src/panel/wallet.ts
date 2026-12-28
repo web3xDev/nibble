@@ -5,7 +5,7 @@ import { LobstrModule } from '@creit.tech/stellar-wallets-kit/modules/lobstr'
 import { VarialModule } from '@creit.tech/stellar-wallets-kit/modules/varial'
 import { xBullModule } from '@creit.tech/stellar-wallets-kit/modules/xbull'
 import { arg, read, send, testnet, type Signer } from '@nibble/core'
-import { Asset, Operation, TransactionBuilder, nativeToScVal, rpc, scValToNative } from '@stellar/stellar-sdk'
+import { Asset, Keypair, Operation, TransactionBuilder, nativeToScVal, rpc, scValToNative } from '@stellar/stellar-sdk'
 import { factory, testAssets } from './deployment.ts'
 
 /** The faucet hands out at most this much at a time. */
@@ -71,6 +71,13 @@ export async function getTestTokens(signer: Signer): Promise<{ hash: string }> {
   if (funds.balance === null) await trustTestToken(signer)
   const args = [arg.address(signer.address), arg.i128(FAUCET_AMOUNT)]
   return send(testnet, signer, testAssets.faucet, 'drip', args)
+}
+
+/** Makes a testnet account for an agent, with XLM for its fees. The secret key never leaves this page. */
+export async function createAgentAccount(): Promise<{ address: string; secret: string }> {
+  const key = Keypair.random()
+  await server.fundAddress(key.publicKey())
+  return { address: key.publicKey(), secret: key.secret() }
 }
 
 async function trustTestToken(signer: Signer): Promise<void> {

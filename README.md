@@ -83,7 +83,7 @@ The packages are not on npm yet, so for now use them from this repository.
 
 Before you start, prepare the accounts:
 
-- **Owner, agent and merchant** each need a funded Stellar account with some XLM for transaction fees. On testnet, [Friendbot](https://developers.stellar.org/docs/tools/lab/account) funds one for free. Give the agent only a little.
+- **Owner, agent and merchant** each need a funded Stellar account with some XLM for transaction fees. On testnet, [Friendbot](https://developers.stellar.org/docs/tools/lab/account) funds one for free. Give the agent only a little. When you add an agent in the app, **Create one for me** makes its account for you.
 - **Owner and merchant** also need a trustline to the vault's token, usually USDC. The agent never holds the token, so it needs none.
 
 **An agent** gets a `fetch` that pays when it has to. For a vault you opened in the app, **Get code** fills this in for you:
