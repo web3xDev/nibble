@@ -1,5 +1,5 @@
-import { Acorn, DRAWINGS, type Kind } from './Pet.tsx'
-import { APP, FACTORY, GITHUB } from './links.ts'
+import { Acorn, DRAWINGS, type Kind } from '../shared/Pet.tsx'
+import { APP, FACTORY, GITHUB } from '../shared/links.ts'
 
 const COLUMNS = [
   {
@@ -16,8 +16,7 @@ const COLUMNS = [
   },
 ] as const
 
-/** `vault` is the explorer page of the vault on screen. */
-export function Footer({ vault }: { vault?: string }) {
+export function Footer() {
   return (
     <footer className="overflow-hidden bg-forest text-white">
       <div className="mx-auto max-w-[1240px] px-4 pt-[clamp(3rem,5vw,4.5rem)] sm:px-10">
@@ -33,7 +32,7 @@ export function Footer({ vault }: { vault?: string }) {
             <nav key={title} aria-label={title}>
               <h2 className="font-sans text-[15px] font-semibold text-white">{title}</h2>
               <ul className="mt-1.5">
-                {[...links, ...(title === 'Developers' && vault ? [['This vault on testnet', vault] as const] : [])].map(([label, target]) => (
+                {links.map(([label, target]) => (
                   <li key={label}>
                     <a href={target} className="inline-block py-1.5 hover:text-sky hover:underline">
                       {label}
