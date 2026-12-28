@@ -21,7 +21,7 @@ const PHASES: Record<Phase, string> = {
 export function Progress({ notice, onClose }: { notice: Notice | null; onClose: () => void }) {
   return (
     // Always on the page, so that screen readers notice when its text changes.
-    <div role="status" className="pointer-events-none fixed inset-x-4 bottom-5 z-10 sm:right-auto sm:left-5 sm:w-88">
+    <div role="status" className="pointer-events-none fixed inset-x-4 bottom-5 z-10 sm:right-5 sm:left-auto sm:w-88">
       {notice && (
         <div className="pointer-events-auto flex animate-rise items-center gap-3.5 rounded-[1.15rem] border-2 border-sand bg-white px-4 py-3.5 shadow-[0_4px_0_var(--color-sand)]">
           {notice.kind === 'busy' ? <Spinner className="size-8.5 text-forest" /> : <Mark good={notice.kind === 'done'} />}
