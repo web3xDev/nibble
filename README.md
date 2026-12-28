@@ -1,0 +1,181 @@
+# Nibble
+
+**Give your AI agents a budget that never runs down your savings.**
+
+Nibble is payment infrastructure for AI agents on Stellar. You deposit USDC into a vault, the vault earns yield, and your agents pay for APIs and data with that yield only. The principal stays yours to withdraw.
+
+It runs on **Stellar testnet**. It has not been professionally audited, so do not use it with real money.
+
+## Who it is for
+
+- **Developers who run agents.** Today an agent that pays needs a funded wallet, and a stolen key empties it. With Nibble, a stolen key can spend at most that agent's yield, up to its daily limit, at merchants you approved.
+- **API sellers.** Charge 0.001 USDC per request without accounts, cards or an on-chain transaction for every call.
+
+## How it works
+
+```mermaid
+flowchart LR
+    Owner -- "1. deposits USDC" --> Vault
+    Vault -- "2. principal" --> Pool["Yield source (Blend)"]
+    Pool -- yield --> Vault
+    Agent -- "3. asks to spend" --> Vault
+    Vault -- "4. yield only" --> Channel["Payment channel"]
+    Agent -- "5. signed payment per request" --> Merchant
+    Merchant -- "6. collects once" --> Channel
+    Channel -- "7. unspent yield" --> Vault
+```
+
+The vault checks every spend on-chain: is there enough yield, is the daily limit respected, is the merchant approved? Payments themselves are signatures sent with the request, using Stellar's [MPP channels](https://github.com/stellar/stellar-mpp-sdk), so they need no transaction of their own.
+
+Yield is split between agents by weight. The platform takes 5% of the yield, never of the principal.
+
+## Try it
+
+You need [Node.js](https://nodejs.org) 22.18 or newer and an internet connection. No wallet, keys or tokens: the demo creates its own testnet accounts.
+
+```bash
+git clone https://github.com/web3xDev/nibble
+```
+
+```bash
+cd nibble && npm ci
+```
+
+```bash
+npm run demo
+```
+
+In about a minute and a half, the demo:
+
+1. creates a vault and deposits 50,000 test tokens,
+2. lets two agents buy live crypto prices for 0.001 each, until one of them reaches its daily limit,
+3. steals an agent's key and tries to withdraw the principal, pay itself and overspend,
+4. returns unspent yield and withdraws all 50,000 tokens.
+
+It prints links to its transactions, so you can check them in a block explorer. **The demo's yield is simulated**: 4% a year, sped up 300 times. If testnet or its faucet is busy, run it again after a minute.
+
+## Use it
+
+The packages are not on npm yet, so for now use them from this repository.
+
+**An agent** gets a `fetch` that pays when it has to:
+
+```ts
+import { connectAgent } from '@nibble/agent'
+import { sqliteStore } from '@nibble/core/store'
+
+const agent = connectAgent({
+  vault: 'C...',
+  secret: process.env.AGENT_SECRET!,
+  maxPrice: '0.001',
+  // Which account each site may charge for. Always set this.
+  merchants: { 'https://prices.example': 'G...' },
+  // Remembers open channels after a restart.
+  store: sqliteStore('agent.db'),
+})
+
+const response = await agent.fetch('https://prices.example/v1/prices/BTC-USD')
+console.log(await response.json())
+```
+
+**A merchant** charges for a response:
+
+```ts
+import { Merchant } from '@nibble/merchant'
+import { sqliteStore } from '@nibble/core/store'
+
+const merchant = new Merchant({
+  secret: process.env.MERCHANT_SECRET!,
+  token: 'C...',
+  store: sqliteStore('payments.db'),
+  challengeSecret: process.env.CHALLENGE_SECRET!,
+})
+await merchant.start()
+
+export async function handle(request: Request): Promise<Response> {
+  if (new URL(request.url).pathname === '/channels/close') return merchant.handleClose(request)
+  const payment = await merchant.charge(request, '0.001')
+  return payment.paid ? payment.respond(Response.json({ answer: 42 })) : payment.response
+}
+```
+
+**An owner** creates a vault and sets the rules:
+
+```ts
+import { Vault, createVault, keypairSigner, toUnits } from '@nibble/core'
+
+const signer = keypairSigner(process.env.OWNER_SECRET!)
+const { value: address } = await createVault({ factory: 'C...', token: 'C...', strategy: 'C...', signer })
+const vault = new Vault(address, { signer })
+await vault.deposit(toUnits('1000'))
+await vault.addAgent('G...', { weightBps: 5_000, dailyLimit: toUnits('1'), merchants: ['G...'] })
+```
+
+## On testnet
+
+| Contract | Address |
+|---|---|
+| Vault factory | [`CCBWH4EG…QCQXV`](https://stellar.expert/explorer/testnet/contract/CCBWH4EGTPHOU362S4RI4IYTHVNSUTMVR5KLM7MYSDQ5MCLVYL5QCQXV) |
+| Vault earning real Blend testnet interest on 6,000 test USDC | [`CAJSJSXR…BXOJL`](https://stellar.expert/explorer/testnet/contract/CAJSJSXRKYYDYLWSYZYHUVQZFXRU4YRVWUYLEQPEO2IPRWB4WMWBXOJL) |
+| Blend strategy | [`CCMYZSES…M2HCX`](https://stellar.expert/explorer/testnet/contract/CCMYZSESPX463FX6IYWYIHY3O4HYFWT27ZWHPCYBCXI6BTF2ZOIM2HCX) |
+| Simulated strategy, used by the demo | [`CCVVUUSZ…TJ4SG`](https://stellar.expert/explorer/testnet/contract/CCVVUUSZFF2K2QGKV73RMK7PRQOS4EWIW3C3WXLWN3HVKQGZGEATJ4SG) |
+
+All addresses are in [`deployments/testnet.json`](deployments/testnet.json).
+
+Transactions to look at:
+
+- An agent paying from **real Blend yield**: [the vault opens a channel](https://stellar.expert/explorer/testnet/tx/c111fc19ca5d51eb3868a142f6d7dde6d6ac088d4f6d2917b600f49d9bfaa0ef), [the merchant collects three payments at once](https://stellar.expert/explorer/testnet/tx/ebdc42910ab992e9f011e044565d47db3bb18f124d4f2c1b77abf3dc48d203f4), [the rest returns to the vault](https://stellar.expert/explorer/testnet/tx/a2f97be1357abe0a8864eb840bf6b868e0745b2389e75520deeb3f5992e85567).
+- A stolen agent key [failing to withdraw the principal](https://stellar.expert/explorer/testnet/tx/5a0d4b839f44d59a00dc63db7f850f1ad78397d996882cbfb6376d0d2a087ef8), and the owner [withdrawing all of it](https://stellar.expert/explorer/testnet/tx/89dbc6fe859e0c6800ef2b040d3d10ebbcaebc1a9729669ef5282c0916618a33).
+
+## What is in the repository
+
+| Folder | Contents |
+|---|---|
+| `contracts/vault` | Keeps the principal apart from the yield and enforces every limit |
+| `contracts/vault-factory` | Creates a separate vault for each owner |
+| `contracts/blend-strategy`, `contracts/sim-strategy` | Earn yield in a Blend pool, or simulate it |
+| `contracts/demo-faucet` | Hands out worthless tokens for the demo |
+| `packages/core`, `packages/agent`, `packages/merchant` | TypeScript packages for owners, agents and sellers |
+| `services/prices` | Example merchant that sells live Coinbase prices |
+| `examples` | The demo and the testnet checks |
+
+## Tests
+
+```bash
+npm test
+```
+
+runs 54 tests of the packages and the price service. For the 77 contract tests you also need Rust with the `wasm32v1-none` target and [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30:
+
+```bash
+npm run test:contracts
+```
+
+They include 6,000 random steps of valid, invalid and hostile calls, half of them on a strategy that loses money. `npm run test:testnet` checks restarts and forced closes on the real network. `npm run test:mutations` breaks the code in 148 places, one at a time, and checks that the tests notice each one. It needs Python 3 and takes several minutes.
+
+## What is simulated, unfinished or limited
+
+**Simulated**
+- The demo uses a simulated yield source and a worthless token. The Blend strategy is real, but testnet interest rates say nothing about mainnet.
+
+**Unfinished**
+- There is no web panel yet. Owners use the `core` package.
+- The packages are not published on npm.
+
+**Limits**
+- Nibble protects the principal from agents, not from losses in the yield source or bugs in a contract. After a loss, the owner withdraws a proportional share.
+- Withdrawals need free liquidity in the Blend pool. If everything is lent out, the owner has to wait.
+- A stolen agent key can still spend that agent's own budget at approved merchants. Pausing the vault stops new spending, but not money already in a channel.
+- The daily limit renews at midnight UTC, so an agent can spend two limits within minutes around it.
+- Without the `merchants` setting, a dishonest site can make an agent pay one of its approved merchants.
+- When a merchant closes an idle channel, the unspent yield returns to the budget the next time the agent uses that merchant, or when anyone calls `reconcile`.
+- Tokens sent straight to a vault's address, instead of through `deposit`, are stuck there.
+- BLND rewards from Blend are not claimed.
+
+**Unaudited**
+- Neither these contracts nor Stellar's one-way-channel contract have been professionally audited.
+- OpenZeppelin's `Ownable` and `Pausable` come from a pinned commit after the audited 0.8.0 release, because that release does not support Soroban SDK 30.
+
+## License
+
+[Apache License 2.0](LICENSE). Bundled third-party files are listed in [NOTICE](NOTICE).
