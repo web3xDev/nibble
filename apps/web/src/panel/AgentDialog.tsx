@@ -1,7 +1,7 @@
 import type { AgentRecord, AgentRules } from '@nibble/core'
 import { StrKey } from '@stellar/stellar-sdk'
 import { useState, type FormEvent } from 'react'
-import { parseAmount, plain } from '../lib/format.ts'
+import { parseAmount, plain } from './format.ts'
 import { Button, Dialog, Field } from './ui.tsx'
 
 export type AgentForm = { address: string; name: string; rules: AgentRules }

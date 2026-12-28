@@ -1,12 +1,13 @@
 /**
  * Keeps a demo running on testnet: a vault with simulated yield, three agents
- * that buy live prices, the price service, and the web panel that shows them.
+ * that buy live prices, the price service, and the website that shows them.
  * The first start creates the accounts and the vault. Later starts reuse them.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { serveStatic } from '@hono/node-server/serve-static'
+import { Hono } from 'hono'
 import { BudgetExhaustedError, connectAgent } from '@nibble/agent'
 import { Vault, createVault, toUnits } from '@nibble/core'
 import { sqliteStore } from '@nibble/core/store'
@@ -29,18 +30,19 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 /** Holds the secret keys of the demo accounts, so it is never committed. */
 const directory = process.env.NIBBLE_LIVE_DIR ?? join(root, '.keys/live')
 const port = Number(process.env.PORT ?? 8787)
-const panel = join(root, 'apps/web/dist')
+const site = join(root, 'apps/web/dist')
 
 const state = await loadState()
 const shop = accountFrom(state.shop)
 const agents = AGENTS.map((agent, i) => ({ ...agent, account: accountFrom(state.agents[i]!) }))
 
-const { app, merchant } = createPriceService({
+const { app: priceService, merchant } = createPriceService({
   secret: shop.secret,
   token: deployment.demo.token,
   store: sqliteStore(join(directory, 'shop.db')),
   challengeSecret: state.challengeSecret,
 })
+const app = new Hono()
 app.get('/demo', (c) =>
   c.json({
     vault: state.vault,
@@ -48,13 +50,15 @@ app.get('/demo', (c) =>
     merchant: { name: 'Nibble Prices', address: shop.address, price: PRICE },
   }),
 )
-app.use('/app/*', serveStatic({ root: panel, rewriteRequestPath: (path) => path.replace(/^\/app/, '') }))
 app.get('/app', (c) => c.redirect('/app/'))
+// The site comes first, so `/` is the landing page. Everything else goes to the price service.
+if (existsSync(site)) app.use(serveStatic({ root: site }))
+app.route('/', priceService)
 await merchant.start()
 const server = await listen(app, port, process.env.HOST)
 
 console.log(`Vault  ${explorer('contract', state.vault)}`)
-if (existsSync(panel)) console.log(`Panel  ${server.url}/app/`)
+if (existsSync(site)) console.log(`Site   ${server.url}/\nPanel  ${server.url}/app/`)
 for (const agent of agents) void shopForever(agent)
 
 async function shopForever({ name, account, everyMs }: (typeof agents)[number]): Promise<never> {

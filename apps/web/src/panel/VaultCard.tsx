@@ -1,7 +1,7 @@
 import type { VaultState } from '@nibble/core'
 import { useState } from 'react'
-import { money, parseAmount, plain, short } from '../lib/format.ts'
-import type { Funds } from '../lib/wallet.ts'
+import { money, parseAmount, plain, short } from './format.ts'
+import type { Funds } from './wallet.ts'
 import { Button, Field } from './ui.tsx'
 
 type Props = {

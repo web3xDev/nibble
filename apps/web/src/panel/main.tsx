@@ -1,6 +1,6 @@
 import '@fontsource-variable/figtree'
 import '@fontsource-variable/gabarito'
-import './index.css'
+import '../shared/index.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App.tsx'
