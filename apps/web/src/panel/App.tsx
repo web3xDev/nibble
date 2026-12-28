@@ -5,6 +5,7 @@ import { AgentDialog, type AgentForm } from './AgentDialog.tsx'
 import { CodeDialog } from './CodeDialog.tsx'
 import { Payments } from './Payments.tsx'
 import { Footer } from './Footer.tsx'
+import { Logo } from '../shared/Logo.tsx'
 import { KINDS } from '../shared/Pet.tsx'
 import { Scene } from './Scene.tsx'
 import { Blank, Button, Dialog, useGlide } from './ui.tsx'
@@ -177,7 +178,7 @@ export function App() {
         <Scene key={address} seats={isLoadingDemo ? KINDS.map((kind) => ({ address: kind, asleep: false })) : agents.map((agent) => ({ address: agent.address, asleep: status(agent) !== 'awake' }))} sales={ours} />
         <div className="relative mx-auto max-w-[1240px] px-4 sm:px-10">
           <div className="flex flex-wrap items-center gap-3 py-4">
-            <a href="/" className="mr-auto font-display text-[27px] font-bold">Nibble</a>
+            <a href="/" className="mr-auto text-[28px]"><Logo /></a>
             {signer ? (
               <Button onClick={disconnectWallet} title="Disconnect">{short(signer.address)}</Button>
             ) : (
