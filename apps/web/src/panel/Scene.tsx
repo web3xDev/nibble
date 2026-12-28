@@ -54,10 +54,10 @@ export function Scene({ seats, sales }: { seats: Seat[]; sales: Sale[] }) {
       preserveAspectRatio="xMidYMax slice"
       role="img"
       aria-label="A tree full of acorns. The agents sit below it and eat the acorns that fall."
-      className="absolute inset-x-0 bottom-0 h-72 w-full overflow-visible md:left-auto md:h-full md:w-[64%]"
+      className="absolute inset-x-0 bottom-0 mx-auto h-72 w-full max-w-md overflow-visible md:left-auto md:mx-0 md:w-[57%] md:max-w-none"
     >
       <circle cx="690" cy="170" r="56" fill="#fff6d2" />
-      <Cloud x={-70} y={150} scale={0.9} />
+      <Cloud x={660} y={225} scale={0.8} />
       <path d="M-1200 520V470Q-500 470 0 400Q180 290 400 350T800 300H1200V520Z" fill="#a9cf6d" />
       <path d="M60 520Q220 380 460 400T800 380H1200V520Z" fill="#7fbf62" />
       <Tree />

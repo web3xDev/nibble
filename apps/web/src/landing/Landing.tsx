@@ -145,6 +145,6 @@ function Lead({ className = '', children }: { className?: string; children: Reac
 }
 
 function Action({ light, className = '', ...props }: ComponentProps<'a'> & { light?: boolean }) {
-  const look = light ? 'bg-white text-ink hover:bg-meadow' : 'bg-forest text-white hover:brightness-110'
-  return <a className={`inline-flex min-h-13 items-center justify-center rounded-2xl px-6 text-[17px] font-semibold ${look} ${className}`} {...props} />
+  const look = light ? 'bg-white text-ink hover:bg-cream' : 'bg-forest text-white hover:brightness-110'
+  return <a className={`puffy inline-flex min-h-13 items-center justify-center rounded-[1.15rem] px-6 text-[17px] font-semibold ${look} ${className}`} {...props} />
 }

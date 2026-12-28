@@ -7,6 +7,8 @@
   --color-soft: #53665a;
   --color-line: #dfe6dd;
   --color-forest: #1f7a45;
+  --color-bark: #5c361c;
+  --color-sand: #cdb294;
   --color-cream: #fffaf0;
   --color-leaf: #2f8a4e;
   --color-meadow: #eef4ea;
@@ -23,6 +25,18 @@
       background: #fff3d3;
       transform: translateY(-8px);
     }
+  }
+}
+
+/* An outline with a thick lower edge, which goes down when the button is pressed. */
+@utility puffy {
+  border: var(--line, 2.5px) solid var(--edge, var(--color-bark));
+  box-shadow: 0 var(--depth, 4px) 0 var(--edge, var(--color-bark));
+  transition: transform 0.1s, box-shadow 0.1s, filter 0.1s;
+
+  &:active:not(:disabled) {
+    transform: translateY(var(--depth, 4px));
+    box-shadow: none;
   }
 }
 
