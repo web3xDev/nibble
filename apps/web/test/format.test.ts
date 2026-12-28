@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ago, money, nearLimit, parseAmount, requests, statusOf, usedPercent } from '../src/panel/format.ts'
+import { ago, fineMoney, money, nearLimit, parseAmount, requests, statusOf, usedPercent } from '../src/panel/format.ts'
 
 test('money never shows more than there is', () => {
   assert.equal(money(500_000_000_000n), '50,000.00')
@@ -51,4 +51,11 @@ test('an agent sleeps when it is stopped or done, but not while it still pays', 
   assert.equal(statusOf(spent, false, now - 60_000, now), 'done')
   assert.equal(statusOf({ ...hungry, active: false }, false, now, now), 'stopped')
   assert.equal(statusOf(hungry, true, now, now), 'stopped')
+})
+
+test('small yield shows four decimals and is never rounded up', () => {
+  assert.equal(fineMoney(0n), '0.0000')
+  assert.equal(fineMoney(5_471n), '0.0005')
+  assert.equal(fineMoney(999_999_999n), '99.9999')
+  assert.equal(fineMoney(1_000_000_000n), '100.00')
 })

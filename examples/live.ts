@@ -1,7 +1,10 @@
 /**
- * Keeps a demo running on testnet: a vault with simulated yield, three agents
- * that buy live prices, the price service, and the website that shows them.
- * The first start creates the accounts and the vault. Later starts reuse them.
+ * Keeps a demo running on testnet: a vault that lends its principal out on Blend,
+ * three agents that buy live prices, the price service, and the website that shows
+ * them. The first start creates the accounts and the vault. Later starts reuse them.
+ *
+ * With NIBBLE_YIELD=simulated, or when Blend's faucet does not pay, the vault earns
+ * simulated yield instead. Each kind keeps its own accounts and vault.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -12,33 +15,54 @@ import { BudgetExhaustedError, connectAgent } from '@nibble/agent'
 import { Vault, createVault, toUnits } from '@nibble/core'
 import { sqliteStore } from '@nibble/core/store'
 import { PAIRS, PRICE, createPriceService } from '@nibble/prices'
-import { accountFrom, createAccount, deployment, explorer, getDemoTokens, listen, sleep, trustDemoToken } from './testnet.ts'
+import {
+  BLEND_DRIP,
+  accountFrom,
+  createAccount,
+  deployment,
+  explorer,
+  getBlendTokens,
+  getDemoTokens,
+  listen,
+  sleep,
+  trustDemoToken,
+} from './testnet.ts'
 
-/** How often each agent buys a price, and what its owner allows it. */
+/**
+ * How often each agent buys a price, and what its owner allows it. Together they
+ * spend less than Blend pays on testnet, so their budgets grow.
+ */
 const AGENTS = [
   // Buys often enough to reach its limit every day, which shows the panel's warning.
-  { name: 'Trader', weightBps: 4_500, dailyLimit: '1', everyMs: 5_000 },
-  { name: 'Researcher', weightBps: 3_500, dailyLimit: '20', everyMs: 9_000 },
-  { name: 'Scout', weightBps: 2_000, dailyLimit: '20', everyMs: 13_000 },
+  { name: 'Trader', weightBps: 4_500, dailyLimit: '1.5', everyMs: 45_000 },
+  { name: 'Researcher', weightBps: 3_500, dailyLimit: '5', everyMs: 70_000 },
+  { name: 'Scout', weightBps: 2_000, dailyLimit: '5', everyMs: 110_000 },
 ]
-const PRINCIPAL = toUnits('50000')
+/** Blend's faucet pays little per account, so this many accounts fetch the principal. */
+const BLEND_ACCOUNTS = 10
+const SIMULATED_PRINCIPAL = '50000'
 const RETRY_MS = 60_000
 
+type Source = 'blend' | 'demo'
 type State = { vault: string; owner: string; shop: string; challengeSecret: string; agents: string[] }
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 /** Holds the secret keys of the demo accounts, so it is never committed. */
-const directory = process.env.NIBBLE_LIVE_DIR ?? join(root, '.keys/live')
+const base = process.env.NIBBLE_LIVE_DIR ?? join(root, '.keys/live')
+const directoryOf = (source: Source) => (source === 'blend' ? join(base, 'blend') : base)
 const port = Number(process.env.PORT ?? 8787)
 const site = join(root, 'apps/web/dist')
 
-const state = await loadState()
+const { source, state } = await start()
+const directory = directoryOf(source)
 const shop = accountFrom(state.shop)
 const agents = AGENTS.map((agent, i) => ({ ...agent, account: accountFrom(state.agents[i]!) }))
 
 const { app: priceService, merchant } = createPriceService({
   secret: shop.secret,
-  token: deployment.demo.token,
+  token: deployment[source].token,
+  // Vaults opened in the app hold the demo token. Their agents buy here too.
+  alsoAccept: [deployment.demo.token],
   store: sqliteStore(join(directory, 'shop.db')),
   challengeSecret: state.challengeSecret,
 })
@@ -57,6 +81,7 @@ app.route('/', priceService)
 await merchant.start()
 const server = await listen(app, port, process.env.HOST)
 
+console.log(`Yield  ${source === 'blend' ? 'from Blend on testnet' : 'simulated'}`)
 console.log(`Vault  ${explorer('contract', state.vault)}`)
 if (existsSync(site)) console.log(`Site   ${server.url}/\nPanel  ${server.url}/app/`)
 for (const agent of agents) void shopForever(agent)
@@ -89,18 +114,37 @@ async function shopForever({ name, account, everyMs }: (typeof agents)[number]):
   }
 }
 
-async function loadState(): Promise<State> {
+async function start(): Promise<{ source: Source; state: State }> {
+  if (process.env.NIBBLE_YIELD !== 'simulated') {
+    try {
+      return { source: 'blend', state: await loadState('blend') }
+    } catch (error) {
+      console.error('Could not open a vault on Blend, so this demo simulates its yield.', error)
+    }
+  }
+  return { source: 'demo', state: await loadState('demo') }
+}
+
+async function loadState(source: Source): Promise<State> {
+  const directory = directoryOf(source)
   const file = join(directory, 'state.json')
   if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8')) as State
 
-  console.log('Creating five testnet accounts and a vault. This takes about a minute.')
+  console.log('Creating five testnet accounts and a vault. This takes a minute or two.')
   const [owner, seller, ...buyers] = await Promise.all([createAccount(), createAccount(), ...AGENTS.map(createAccount)])
   await Promise.all([owner!, seller!].map(trustDemoToken))
-  await getDemoTokens(owner!, PRINCIPAL)
-  const { strategy, token } = deployment.demo
+  const principal = toUnits(source === 'blend' ? String(BLEND_ACCOUNTS * BLEND_DRIP) : SIMULATED_PRINCIPAL)
+  if (source === 'blend') {
+    const team = [owner!, seller!, ...buyers]
+    const helpers = await Promise.all(Array.from({ length: BLEND_ACCOUNTS - team.length }, createAccount))
+    await getBlendTokens([...team, ...helpers])
+  } else {
+    await getDemoTokens(owner!, principal)
+  }
+  const { strategy, token } = deployment[source]
   const { signer } = owner!
   const vault = new Vault((await createVault({ factory: deployment.factory, token, strategy, signer })).value, { signer })
-  await vault.deposit(PRINCIPAL)
+  await vault.deposit(principal)
   for (const [i, { weightBps, dailyLimit }] of AGENTS.entries()) {
     await vault.addAgent(buyers[i]!.address, { weightBps, dailyLimit: toUnits(dailyLimit), merchants: [seller!.address] })
   }

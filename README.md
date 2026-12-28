@@ -60,9 +60,11 @@ It prints links to its transactions, so you can check them in a block explorer. 
 npm run panel
 ```
 
-This starts a demo that keeps running: a vault, three agents that buy live prices, and the website at <http://127.0.0.1:8787>, with the app under `/app/`. An acorn falls from the tree when an agent pays. Each payment is a signature that the merchant has checked, and the merchant collects them on-chain together. The first start creates the accounts and takes about a minute. Their keys are kept in `.keys/live`, which git ignores, and later starts reuse them.
+This starts a demo that keeps running: a vault that earns **real interest on [Blend](https://www.blend.capital)'s testnet pool**, three agents that spend it on live prices, and the website at <http://127.0.0.1:8787>, with the app under `/app/`. An acorn falls from the tree when an agent pays. Each payment is a signature that the merchant has checked, and the merchant collects them on-chain together. The first start creates the accounts, collects 10,000 test USDC from Blend's faucet and takes about two minutes. Their keys are kept in `.keys/live`, which git ignores, and later starts reuse them.
 
-You can watch without a wallet. To open your own vault, connect a Stellar wallet that is set to testnet. The app gives you test tokens, and from there you can deposit, add agents, change their limits, stop them and withdraw. **Get code** shows the code that connects an agent to your vault, with the addresses filled in. It buys a live price as a first test.
+If Blend's faucet does not pay, the demo falls back to simulated yield, and the app says so. `NIBBLE_YIELD=simulated npm run panel` chooses that directly.
+
+You can watch without a wallet. To open your own vault, connect a Stellar wallet that is set to testnet. The app gives you test tokens, and from there you can deposit, add agents, change their limits, stop them and withdraw. **Get code** shows the code that connects an agent to your vault, with the addresses filled in. It buys a live price as a first test. These vaults earn simulated yield, so a small deposit pays for something within minutes.
 
 ### Put it on a server
 
@@ -149,7 +151,7 @@ await vault.addAgent('G...', { weightBps: 5_000, dailyLimit: toUnits('1'), merch
 | Vault factory | [`CCBWH4EG…QCQXV`](https://stellar.expert/explorer/testnet/contract/CCBWH4EGTPHOU362S4RI4IYTHVNSUTMVR5KLM7MYSDQ5MCLVYL5QCQXV) |
 | Vault earning real Blend testnet interest on 6,000 test USDC | [`CAJSJSXR…BXOJL`](https://stellar.expert/explorer/testnet/contract/CAJSJSXRKYYDYLWSYZYHUVQZFXRU4YRVWUYLEQPEO2IPRWB4WMWBXOJL) |
 | Blend strategy | [`CCMYZSES…M2HCX`](https://stellar.expert/explorer/testnet/contract/CCMYZSESPX463FX6IYWYIHY3O4HYFWT27ZWHPCYBCXI6BTF2ZOIM2HCX) |
-| Simulated strategy, used by the demo | [`CCVVUUSZ…TJ4SG`](https://stellar.expert/explorer/testnet/contract/CCVVUUSZFF2K2QGKV73RMK7PRQOS4EWIW3C3WXLWN3HVKQGZGEATJ4SG) |
+| Simulated strategy, used by `npm run demo` and by vaults opened in the app | [`CCVVUUSZ…TJ4SG`](https://stellar.expert/explorer/testnet/contract/CCVVUUSZFF2K2QGKV73RMK7PRQOS4EWIW3C3WXLWN3HVKQGZGEATJ4SG) |
 
 All addresses are in [`deployments/testnet.json`](deployments/testnet.json).
 
@@ -177,18 +179,19 @@ Transactions to look at:
 npm test
 ```
 
-runs 72 tests of the packages, the price service and the website's number handling. For the 77 contract tests you also need Rust with the `wasm32v1-none` target and [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30:
+runs 74 tests of the packages, the price service and the website's number handling. For the 77 contract tests you also need Rust with the `wasm32v1-none` target and [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30:
 
 ```bash
 npm run test:contracts
 ```
 
-They include 6,000 random steps of valid, invalid and hostile calls, half of them on a strategy that loses money. `npm run test:testnet` checks restarts and forced closes on the real network. `npm run test:mutations` breaks the code in 155 places, one at a time, and checks that the tests notice each one. It needs Python 3 and takes several minutes.
+They include 6,000 random steps of valid, invalid and hostile calls, half of them on a strategy that loses money. `npm run test:testnet` checks restarts and forced closes on the real network. `npm run test:mutations` breaks the code in 156 places, one at a time, and checks that the tests notice each one. It needs Python 3 and takes several minutes.
 
 ## What is simulated, unfinished or limited
 
 **Simulated**
-- The demos use a simulated yield source and a worthless token. The Blend strategy is real, but testnet interest rates say nothing about mainnet.
+- `npm run demo` and the vaults that visitors open in the app use a simulated yield source and a worthless token.
+- The vault that the app shows first earns real interest from Blend, but on testnet: the money is worthless and the rate says nothing about mainnet.
 
 **Unfinished**
 - The panel has been tested on testnet with a simulated wallet extension, not yet with a real one.

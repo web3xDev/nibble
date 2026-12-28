@@ -28,8 +28,10 @@ const CHANNELS_KEY = 'nibble:channels'
 export type MerchantOptions = {
   /** Secret key of the account that gets paid. It also pays the closing fees. */
   secret: string
-  /** The only token accepted. */
+  /** The token that prices are in. */
   token: string
+  /** More tokens accepted at the same price, such as another dollar. No others are. */
+  alsoAccept?: readonly string[]
   /** Remembers signed payments. Use `sqliteStore` so a restart loses nothing. */
   store: Store
   /** Signs payment challenges. At least 32 characters, the same after a restart. Derived from `secret` by default. */
@@ -103,6 +105,7 @@ export class Merchant {
   constructor(options: MerchantOptions) {
     this.#keypair = Keypair.fromSecret(options.secret)
     this.#options = {
+      alsoAccept: [],
       closePath: '/channels/close',
       minRefundWait: 60,
       idleMs: 600_000,
@@ -281,13 +284,13 @@ export class Merchant {
   }
 
   async #admit(address: string): Promise<Session> {
-    const { network, store, token, minRefundWait, challengeSecret } = this.#options
+    const { network, store, token, alsoAccept, minRefundWait, challengeSecret } = this.#options
     const state = await readChannel(network, address)
     if (!state) throw new Rejected('Not a payment channel')
     // The code decides what the channel does, so it has to be the known build.
     if (state.wasmHash !== CHANNEL_WASM_HASH) throw new Rejected('Unknown channel contract')
     if (state.recipient !== this.address) throw new Rejected('The channel pays someone else')
-    if (state.token !== token) throw new Rejected('The channel holds another token')
+    if (state.token !== token && !alsoAccept.includes(state.token)) throw new Rejected('The channel holds another token')
     if (state.refundWait < minRefundWait) throw new Rejected(`The refund wait is below ${minRefundWait} ledgers`)
 
     await store.update(CHANNELS_KEY, (known: string[] | null) =>

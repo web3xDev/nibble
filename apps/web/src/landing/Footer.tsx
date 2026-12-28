@@ -26,7 +26,7 @@ export function Footer() {
               Budgets for AI agents
             </p>
             <p className="mt-2 max-w-[22em]">Deposit once. Your agents pay for what they need from the yield.</p>
-            <p className="mt-4 inline-block rounded-full border-[1.5px] border-white/60 px-3 py-1 text-sm">Testnet beta, simulated yield</p>
+            <p className="mt-4 inline-block rounded-full border-[1.5px] border-white/60 px-3 py-1 text-sm">Testnet beta</p>
           </div>
           {COLUMNS.map(({ title, links }) => (
             <nav key={title} aria-label={title}>

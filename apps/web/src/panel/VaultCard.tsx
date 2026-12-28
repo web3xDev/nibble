@@ -58,7 +58,7 @@ function Body({ wallet, owned, hasVault, state, funds, busy, ...on }: Props) {
     return (
       <>
         <p className="text-soft">
-          {poor ? 'First, get some worthless test tokens to try it with.' : `You have ${money(funds.balance!)} test USDC. Open a vault for it.`}
+          {poor ? 'First, get some worthless test tokens to try it with.' : `You have ${money(funds.balance!)} test USDC. Open a vault for it. Its yield is simulated, so you can watch it grow within minutes.`}
         </p>
         {poor ? (
           <Button look="main" disabled={busy || !funds} onClick={on.onGetTokens}>Get 50,000 test USDC</Button>

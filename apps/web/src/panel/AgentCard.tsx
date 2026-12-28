@@ -1,5 +1,5 @@
 import type { AgentRecord } from '@nibble/core'
-import { money, nearLimit, requests, short, usedPercent, type Status } from './format.ts'
+import { fineMoney, money, nearLimit, requests, short, usedPercent, type Status } from './format.ts'
 import { BACKDROP, Pet, type Kind } from '../shared/Pet.tsx'
 import { Blank, Button } from './ui.tsx'
 
@@ -31,7 +31,7 @@ export function AgentCard({ agent, name, kind, price, merchantName, status, cont
         </div>
         <div>
           <div className="font-display text-4xl leading-tight font-semibold">{agent ? requests(agent.credit, price) : <Blank>50,000</Blank>}</div>
-          <div className="text-[15px] text-soft">requests left ({agent ? money(agent.credit) : <Blank>50.00</Blank>} USDC)</div>
+          <div className="text-[15px] text-soft">requests left ({agent ? fineMoney(agent.credit) : <Blank>50.00</Blank>} USDC)</div>
         </div>
         <div>
           <div className="flex flex-wrap items-baseline justify-between gap-x-3">

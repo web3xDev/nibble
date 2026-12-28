@@ -52,7 +52,7 @@ cat > deployments/testnet.json <<JSON
   "platform": "$DEPLOYER",
   "vaultWasmHash": "$VAULT_WASM",
   "channelWasmHash": "$CHANNEL_WASM",
-  "blend": { "strategy": "$BLEND_STRATEGY", "token": "$BLEND_USDC", "pool": "$BLEND_POOL" },
+  "blend": { "strategy": "$BLEND_STRATEGY", "token": "$BLEND_USDC", "asset": "$BLEND_USDC_ASSET", "pool": "$BLEND_POOL" },
   "demo": { "strategy": "$SIM_STRATEGY", "token": "$TOKEN", "asset": "$ASSET", "faucet": "$FAUCET" }
 }
 JSON

@@ -8,6 +8,13 @@ export function money(units: bigint): string {
   return `${(cents / 100n).toLocaleString('en-US')}.${(cents % 100n).toString().padStart(2, '0')}`
 }
 
+/** Yield starts small, so below 100 USDC it shows four decimals. Rounded down too. */
+export function fineMoney(units: bigint): string {
+  if (units >= 100n * 100n * CENT) return money(units)
+  const [whole, part] = [units / (100n * CENT), (units % (100n * CENT)) / 1_000n]
+  return `${whole}.${part.toString().padStart(4, '0')}`
+}
+
 /** Reads what a person typed, such as "1,000.50". Returns null if it is not a positive amount. */
 export function parseAmount(text: string): bigint | null {
   const plain = text.trim()
