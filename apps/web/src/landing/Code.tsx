@@ -2,29 +2,17 @@ import { useState } from 'react'
 
 const EXAMPLES = {
   'Your agent': `const agent = connectAgent({
-  vault: 'C...',
-  secret: process.env.AGENT_SECRET,
-  maxPrice: '0.001',
-  // Which account each site may charge for
-  merchants: { 'https://prices.example': 'G...' },
+  vault, secret, maxPrice, merchants,
 })
 
 // Like fetch, but it pays when it has to
-const response = await agent.fetch(
-  'https://prices.example/v1/prices/BTC-USD',
-)`,
+const response = await agent.fetch(url)`,
   'Your API': `const merchant = new Merchant({
-  secret: process.env.MERCHANT_SECRET,
-  token: 'C...',
-  store: sqliteStore('payments.db'),
-  challengeSecret: process.env.CHALLENGE_SECRET,
+  secret, token, store,
 })
 
-// Charge 0.001 USDC, then answer
-const payment = await merchant.charge(request, '0.001')
-return payment.paid
-  ? payment.respond(Response.json(data))
-  : payment.response`,
+// Every answer costs 0.001 USDC
+const handle = merchant.sell('0.001', answer)`,
 }
 
 type Example = keyof typeof EXAMPLES
@@ -46,7 +34,7 @@ export function Code() {
           </button>
         ))}
       </div>
-      <pre tabIndex={0} className="overflow-x-auto rounded-b-2xl rounded-tr-2xl bg-[#0b2a1c] px-4 py-5 text-[13px] leading-relaxed text-[#e5f1e6] sm:min-h-85 sm:px-6 sm:text-[15px]">
+      <pre tabIndex={0} className="overflow-x-auto rounded-b-2xl rounded-tr-2xl bg-[#0b2a1c] px-4 py-5 text-[13px] leading-relaxed text-[#e5f1e6] sm:px-6 sm:text-base">
         {EXAMPLES[shown].split(/(^ *\/\/.*|\b(?:const|await|new|return)\b)/m).map((part, i) => (
           <span key={i} className={part.trimStart().startsWith('//') ? 'text-[#8fb39b]' : i % 2 ? 'text-sky' : ''}>
             {part}

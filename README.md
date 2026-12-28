@@ -112,18 +112,17 @@ import { sqliteStore } from '@nibble/core/store'
 
 const merchant = new Merchant({
   secret: process.env.MERCHANT_SECRET!,
+  // The only token accepted, usually USDC.
   token: 'C...',
+  // Remembers payments after a restart.
   store: sqliteStore('payments.db'),
-  challengeSecret: process.env.CHALLENGE_SECRET!,
 })
-await merchant.start()
 
-export async function handle(request: Request): Promise<Response> {
-  if (new URL(request.url).pathname === '/channels/close') return merchant.handleClose(request)
-  const payment = await merchant.charge(request, '0.001')
-  return payment.paid ? payment.respond(Response.json({ answer: 42 })) : payment.response
-}
+// Every answer costs 0.001. An answer that fails is free.
+export const handle = merchant.sell('0.001', () => Response.json({ answer: 42 }))
 ```
+
+`handle` takes a `Request` and returns a `Response`, so it fits frameworks such as Hono and Next.js. If you use a router, also send `POST /channels/close` to it, so that agents can close their channels. The answer is prepared before the payment is taken, so it should only read and not change anything. For full control, use `merchant.charge`, as the [price service](services/prices/src/index.ts) does.
 
 **An owner** creates a vault and sets the rules:
 
@@ -172,13 +171,13 @@ Transactions to look at:
 npm test
 ```
 
-runs 62 tests of the packages, the price service and the website's number handling. For the 77 contract tests you also need Rust with the `wasm32v1-none` target and [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30:
+runs 71 tests of the packages, the price service and the website's number handling. For the 77 contract tests you also need Rust with the `wasm32v1-none` target and [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30:
 
 ```bash
 npm run test:contracts
 ```
 
-They include 6,000 random steps of valid, invalid and hostile calls, half of them on a strategy that loses money. `npm run test:testnet` checks restarts and forced closes on the real network. `npm run test:mutations` breaks the code in 148 places, one at a time, and checks that the tests notice each one. It needs Python 3 and takes several minutes.
+They include 6,000 random steps of valid, invalid and hostile calls, half of them on a strategy that loses money. `npm run test:testnet` checks restarts and forced closes on the real network. `npm run test:mutations` breaks the code in 155 places, one at a time, and checks that the tests notice each one. It needs Python 3 and takes several minutes.
 
 ## What is simulated, unfinished or limited
 
