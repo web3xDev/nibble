@@ -424,7 +424,13 @@ function Principal({ snapshot, owned }: { snapshot: Snapshot | null; owned: bool
             <> on <a href={explorer('contract', blend.strategy)} className="text-ink link">Blend</a></>
           )}
         </span>
-        <b className="font-semibold tabular-nums">{snapshot ? <Earned key={snapshot.address} units={snapshot.state.totalYield} /> : <Blank>+0.0000 USDC</Blank>}</b>
+        <b className="font-semibold tabular-nums">{snapshot ? <Earned key={snapshot.address} units={snapshot.state.totalYield} /> : <Blank>0.0000 USDC</Blank>}</b>
+      </p>
+      <p className="mt-1 flex justify-between gap-3 text-[15px] text-soft">
+        {snapshot ? `Nibble’s ${snapshot.feeBps / 100}% share` : <Blank>Nibble’s 5% share</Blank>}
+        <span className="tabular-nums">
+          {snapshot ? <Earned key={snapshot.address} units={(snapshot.state.totalYield * BigInt(snapshot.feeBps)) / 10_000n} /> : <Blank>0.0000 USDC</Blank>}
+        </span>
       </p>
     </div>
   )
@@ -432,7 +438,7 @@ function Principal({ snapshot, owned }: { snapshot: Snapshot | null; owned: bool
 
 /** Mounted once the amount is known, so that it does not count up from zero. */
 function Earned({ units }: { units: bigint }) {
-  return <>+{fineMoney(useGlide(units, REFRESH_MS))} USDC</>
+  return <>{fineMoney(useGlide(units, REFRESH_MS))} USDC</>
 }
 
 function Lock() {
