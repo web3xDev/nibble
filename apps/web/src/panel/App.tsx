@@ -2,6 +2,7 @@ import { ContractError, Vault, VaultErrorCode, createVault, testnet, type AgentR
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { AgentCard } from './AgentCard.tsx'
 import { AgentDialog, type AgentForm } from './AgentDialog.tsx'
+import { CodeDialog } from './CodeDialog.tsx'
 import { Payments } from './Payments.tsx'
 import { Footer } from '../shared/Footer.tsx'
 import { KINDS } from '../shared/Pet.tsx'
@@ -20,7 +21,7 @@ const DEFAULT_PRICE = '0.001'
 const REFRESH_MS = 5_000
 
 type Notice = { kind: 'busy' | 'done' | 'failed'; text: string; hash?: string }
-type Open = { type: 'stop'; agent: AgentRecord } | { type: 'stopAll' } | { type: 'add' } | { type: 'edit'; agent: AgentRecord } | null
+type Open = { type: 'stop'; agent: AgentRecord } | { type: 'stopAll' } | { type: 'add' } | { type: 'code' } | { type: 'edit'; agent: AgentRecord } | null
 
 export function App() {
   const { demo, failed } = useDemo()
@@ -243,6 +244,7 @@ export function App() {
             <h2 className="mr-auto text-[26px]">{isDemo ? 'Demo agents' : owned ? 'Your agents' : 'Agents'}</h2>
             {owned && (
               <>
+                {demo && <Button onClick={() => setOpen({ type: 'code' })}>Get code</Button>}
                 <Button disabled={busy || freeBps < 100} title={freeBps < 100 ? 'The agents already share all of the yield' : undefined} onClick={() => setOpen({ type: 'add' })}>
                   Add agent
                 </Button>
@@ -330,6 +332,7 @@ export function App() {
           No agent can take yield until you start them again. Small amounts already set aside with a merchant can still be spent. You can still withdraw your money.
         </Confirm>
       )}
+      {open?.type === 'code' && address && demo && <CodeDialog vault={address} merchant={demo.merchant} onClose={() => setOpen(null)} />}
       {(open?.type === 'add' || open?.type === 'edit') && (
         <AgentDialog
           {...(open.type === 'edit'

@@ -31,7 +31,7 @@ export function Field({ label, hint, ...props }: ComponentProps<'input'> & { lab
   )
 }
 
-export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Dialog({ title, wide, onClose, children }: { title: string; wide?: boolean; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => ref.current?.showModal(), [])
   return (
@@ -39,7 +39,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
       ref={ref}
       aria-label={title}
       onClose={onClose}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl p-6 text-ink backdrop:bg-black/45"
+      className={`m-auto w-[calc(100%-2rem)] rounded-3xl p-6 text-ink backdrop:bg-black/45 ${wide ? 'max-w-2xl' : 'max-w-md'}`}
     >
       <h2 className="text-2xl">{title}</h2>
       {children}

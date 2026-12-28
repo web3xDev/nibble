@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Snippet } from '../shared/Snippet.tsx'
 
 const EXAMPLES = {
   'Your agent': `const agent = connectAgent({
@@ -34,13 +35,7 @@ export function Code() {
           </button>
         ))}
       </div>
-      <pre tabIndex={0} className="overflow-x-auto rounded-b-2xl rounded-tr-2xl bg-cream px-4 py-5 text-[13px] leading-relaxed text-ink sm:px-6 sm:text-base">
-        {EXAMPLES[shown].split(/(^ *\/\/.*|\b(?:const|await|new|return)\b)/m).map((part, i) => (
-          <span key={i} className={part.trimStart().startsWith('//') ? 'text-soft' : i % 2 ? 'text-[#a34a12]' : ''}>
-            {part}
-          </span>
-        ))}
-      </pre>
+      <Snippet code={EXAMPLES[shown]} className="rounded-b-2xl rounded-tr-2xl px-4 py-5 text-[13px] sm:px-6 sm:text-base" />
     </div>
   )
 }
