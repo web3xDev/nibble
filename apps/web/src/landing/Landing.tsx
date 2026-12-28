@@ -6,6 +6,7 @@ import { Code } from './Code.tsx'
 import { Growing, Heist, InlineCoin, Planting, Spending } from './drawings.tsx'
 import { Footer } from './Footer.tsx'
 import { APP, GITHUB } from '../shared/links.ts'
+import { Logo } from '../shared/Logo.tsx'
 import { Orchard } from './Orchard.tsx'
 
 const BLOCKED_THEFT = 'https://stellar.expert/explorer/testnet/tx/5a0d4b839f44d59a00dc63db7f850f1ad78397d996882cbfb6376d0d2a087ef8'
@@ -34,7 +35,7 @@ export function Landing() {
       <header className="flex min-h-svh flex-col overflow-hidden bg-linear-to-b from-sky from-25% to-peach to-85% text-center">
         <Wide className="relative z-1 w-full">
           <nav className="flex items-center gap-x-6 py-4 text-left">
-            <b className="mr-auto font-display text-[28px]">Nibble</b>
+            <span className="mr-auto text-[28px]"><Logo /></span>
             {[['How it works', '#how'], ['Safety', '#safety'], ['Developers', '#developers']].map(([label, target]) => (
               <a key={target} href={target} className="hidden py-2.5 font-semibold hover:underline sm:block">
                 {label}

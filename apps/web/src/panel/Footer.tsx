@@ -1,4 +1,5 @@
 import { GITHUB } from '../shared/links.ts'
+import { Logo } from '../shared/Logo.tsx'
 
 /** `vault` is the explorer page of the vault on screen. */
 export function Footer({ vault }: { vault?: string }) {
@@ -6,7 +7,7 @@ export function Footer({ vault }: { vault?: string }) {
   return (
     <footer className="bg-forest text-[15px] text-white">
       <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-x-7 gap-y-1 px-4 py-4 sm:px-10">
-        <a href="/" className="font-display text-2xl font-bold">Nibble</a>
+        <a href="/" className="text-2xl"><Logo /></a>
         <p>Testnet beta</p>
         <nav aria-label="Links" className="flex flex-wrap gap-x-6 max-md:w-full md:ml-auto">
           {links.map(([label, target]) => (
