@@ -52,10 +52,12 @@
   border: var(--line, 2.5px) solid var(--edge, var(--color-bark));
   box-shadow: 0 var(--depth, 4px) 0 var(--edge, var(--color-bark));
 
-  /* The same step darker for every colour. */
+  background-color: var(--face);
+
+  /* The same step darker for every colour. The text keeps its own. */
   @media (hover: hover) {
     &:hover:not(:disabled) {
-      filter: brightness(0.93);
+      background-color: color-mix(in srgb, var(--face), #000 7%);
     }
   }
   &:active:not(:disabled) {
@@ -93,7 +95,7 @@
   a,
   button {
     transition: 0.2s ease-out;
-    transition-property: color, background-color, border-color, text-decoration-color, box-shadow, filter, opacity, transform;
+    transition-property: color, background-color, border-color, text-decoration-color, box-shadow, opacity, transform;
   }
   button:not(:disabled) {
     @apply cursor-pointer;
