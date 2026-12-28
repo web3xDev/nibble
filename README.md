@@ -185,7 +185,7 @@ runs 75 tests of the packages, the price service and the website's number handli
 npm run test:contracts
 ```
 
-They include 6,000 random steps of valid, invalid and hostile calls, half of them on a strategy that loses money. `npm run test:testnet` checks restarts and forced closes on the real network. `npm run test:mutations` breaks the code in 156 places, one at a time, and checks that the tests notice each one. It needs Python 3 and takes several minutes.
+They include 6,000 random steps of valid, invalid and hostile calls, half of them on a strategy that loses money. `npm run test:testnet` checks restarts and forced closes on the real network. `npm run test:mutations` breaks the code in 156 places, one at a time, and checks that the tests notice each one. It needs Python 3 and takes several minutes. GitHub runs the 75 package tests and the 77 contract tests on every pull request.
 
 ## What is simulated, unfinished or limited
 
