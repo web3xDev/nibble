@@ -8,7 +8,7 @@ It runs on **Stellar testnet**. It has not been professionally audited, so do no
 
 ## Who it is for
 
-- **Developers who run agents.** Today an agent that pays needs a funded wallet, and a stolen key empties it. With Nibble, a stolen key can spend at most that agent's yield, up to its daily limit, at merchants you approved.
+- **Developers who run agents.** Today an agent that pays needs a funded wallet, and a stolen key empties it. With Nibble, a stolen key cannot reach the principal. Until you stop the agent, the thief can spend its yield at merchants you approved, up to the daily limit, and take the little XLM the agent holds for fees.
 - **API sellers.** Charge 0.001 USDC per request without accounts, cards or an on-chain transaction for every call.
 
 ## How it works
@@ -57,6 +57,11 @@ It prints links to its transactions, so you can check them in a block explorer. 
 ## Use it
 
 The packages are not on npm yet, so for now use them from this repository.
+
+Before you start, prepare the accounts:
+
+- **Owner, agent and merchant** each need a funded Stellar account with some XLM for transaction fees. On testnet, [Friendbot](https://developers.stellar.org/docs/tools/lab/account) funds one for free. Give the agent only a little.
+- **Owner and merchant** also need a trustline to the vault's token, usually USDC. The agent never holds the token, so it needs none.
 
 **An agent** gets a `fetch` that pays when it has to:
 
@@ -124,7 +129,7 @@ All addresses are in [`deployments/testnet.json`](deployments/testnet.json).
 
 Transactions to look at:
 
-- An agent paying from **real Blend yield**: [the vault opens a channel](https://stellar.expert/explorer/testnet/tx/c111fc19ca5d51eb3868a142f6d7dde6d6ac088d4f6d2917b600f49d9bfaa0ef), [the merchant collects three payments at once](https://stellar.expert/explorer/testnet/tx/ebdc42910ab992e9f011e044565d47db3bb18f124d4f2c1b77abf3dc48d203f4), [the rest returns to the vault](https://stellar.expert/explorer/testnet/tx/a2f97be1357abe0a8864eb840bf6b868e0745b2389e75520deeb3f5992e85567).
+- An agent paying from **real Blend yield**: [the vault opens a channel](https://stellar.expert/explorer/testnet/tx/c111fc19ca5d51eb3868a142f6d7dde6d6ac088d4f6d2917b600f49d9bfaa0ef), [the merchant collects three payments and the rest returns to the vault](https://stellar.expert/explorer/testnet/tx/ebdc42910ab992e9f011e044565d47db3bb18f124d4f2c1b77abf3dc48d203f4), [the vault credits it back to the agent's budget](https://stellar.expert/explorer/testnet/tx/a2f97be1357abe0a8864eb840bf6b868e0745b2389e75520deeb3f5992e85567).
 - A stolen agent key [failing to withdraw the principal](https://stellar.expert/explorer/testnet/tx/5a0d4b839f44d59a00dc63db7f850f1ad78397d996882cbfb6376d0d2a087ef8), and the owner [withdrawing all of it](https://stellar.expert/explorer/testnet/tx/89dbc6fe859e0c6800ef2b040d3d10ebbcaebc1a9729669ef5282c0916618a33).
 
 ## What is in the repository
@@ -165,7 +170,7 @@ They include 6,000 random steps of valid, invalid and hostile calls, half of the
 **Limits**
 - Nibble protects the principal from agents, not from losses in the yield source or bugs in a contract. After a loss, the owner withdraws a proportional share.
 - Withdrawals need free liquidity in the Blend pool. If everything is lent out, the owner has to wait.
-- A stolen agent key can still spend that agent's own budget at approved merchants. Pausing the vault stops new spending, but not money already in a channel.
+- A stolen agent key can spend that agent's budget at approved merchants, again every day as the limit renews, until the owner stops the agent or pauses the vault. Money already in a channel can still be spent after that. The XLM in the agent's own account is not protected at all.
 - The daily limit renews at midnight UTC, so an agent can spend two limits within minutes around it.
 - Without the `merchants` setting, a dishonest site can make an agent pay one of its approved merchants.
 - When a merchant closes an idle channel, the unspent yield returns to the budget the next time the agent uses that merchant, or when anyone calls `reconcile`.
