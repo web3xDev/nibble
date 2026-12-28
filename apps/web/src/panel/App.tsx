@@ -18,7 +18,7 @@ import { explain } from './errors.ts'
 import { fineMoney, money, nearLimit, requests, short, statusOf, usedPercent } from './format.ts'
 import { saveName, savedName } from './names.ts'
 import { useVault, type Snapshot } from './vault.ts'
-import { connect, disconnect, findVaults, getTestTokens, loadFunds, rememberVault, type Funds } from './wallet.ts'
+import { connect, disconnect, findVault, getTestTokens, loadFunds, reconnect, rememberVault, wasConnected, type Funds } from './wallet.ts'
 
 const DEFAULT_PRICE = '0.001'
 const REFRESH_MS = 5_000
@@ -54,7 +54,9 @@ export function App() {
   const { sales, settlements, connected } = useSales()
   const [signer, setSigner] = useState<Signer | null>(null)
   const [mine, setMine] = useState<string>()
-  const [watching, setWatching] = useState<'demo' | 'mine'>('demo')
+  /** After a reload, until the wallet from before is back. */
+  const [returning, setReturning] = useState(wasConnected)
+  const [watching, setWatching] = useState<'demo' | 'mine'>(returning ? 'mine' : 'demo')
   const [funds, setFunds] = useState<Funds | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
   const [open, setOpen] = useState<Open>(null)
@@ -68,8 +70,8 @@ export function App() {
   /** The demo always has one agent of each kind, so they can be drawn before the vault is read. */
   const isLoadingDemo = isDemo && !snapshot
   /** The wallet has no vault yet. */
-  const isNew = watching === 'mine' && !mine
-  const running = notice?.kind === 'busy' ? notice.id : undefined
+  const isNew = watching === 'mine' && !mine && !returning
+  const running = returning ? 'connect' : notice?.kind === 'busy' ? notice.id : undefined
   const busy = !!running
   const vault = useMemo(() => (address && signer ? new Vault(address, { signer }) : null), [address, signer])
 
@@ -102,14 +104,26 @@ export function App() {
     setNotice(result)
   }
 
+  const enter = async (wallet: Signer) => {
+    const vault = await findVault(wallet.address)
+    setSigner(showingPhases(wallet, setNotice))
+    setMine(vault)
+  }
+  useEffect(() => {
+    if (!returning) return
+    void reconnect().then(async (wallet) => {
+      if (wallet) await enter(wallet)
+      else setWatching('demo')
+      setReturning(false)
+    })
+  }, [])
+
   const connectWallet = async () => {
     try {
       const wallet = await connect()
       if (!wallet) return
       setNotice({ kind: 'busy', id: 'connect', task: 'Looking for your vault.', phase: 'preparing' })
-      const [newest] = await findVaults(wallet.address)
-      setSigner(showingPhases(wallet, setNotice))
-      setMine(newest)
+      await enter(wallet)
       setWatching('mine')
       setNotice(null)
     } catch (error) {
@@ -126,7 +140,7 @@ export function App() {
   }
 
   const showMine = () => {
-    if (!signer) return void connectWallet()
+    if (!signer && !returning) return void connectWallet()
     setWatching('mine')
     scrollTo({ top: 0 })
   }
@@ -216,7 +230,7 @@ export function App() {
             <div className="mb-6 flex self-start rounded-[0.9rem] bg-white/45 p-1 font-semibold">
               <Tab active={watching === 'demo'} onClick={() => setWatching('demo')}>Demo vault</Tab>
               <Tab active={watching === 'mine'} onClick={showMine}>
-                {!mine && <Plus />}
+                {!mine && !returning && <Plus />}
                 Your vault
               </Tab>
             </div>
@@ -224,7 +238,7 @@ export function App() {
               <OpenVault funds={funds} busy={running} onGetTokens={getTokens} onOpenVault={openVault} />
             ) : (
               <>
-                <h1 className="text-xl font-medium">Yield {isDemo ? 'the demo' : owned ? 'your' : 'the'} agents can spend</h1>
+                <h1 className="text-xl font-medium">Yield {isDemo ? 'the demo' : owned || watching === 'mine' ? 'your' : 'the'} agents can spend</h1>
                 {snapshot ? (
                   <Spendable key={address} units={agents.reduce((sum, { credit }) => sum + credit, 0n)} price={price} />
                 ) : (
@@ -271,7 +285,7 @@ export function App() {
         {stale && snapshot && <p role="status" className="pt-6 font-semibold text-amber">Stellar testnet does not answer. These are the last known numbers.</p>}
         <section className="pt-10">
           <div className="mb-4 flex flex-wrap items-center gap-3">
-            <h2 className="mr-auto text-[26px]">{isNew ? 'How to start' : isDemo ? 'Demo agents' : owned ? 'Your agents' : 'Agents'}</h2>
+            <h2 className="mr-auto text-[26px]">{isNew ? 'How to start' : isDemo ? 'Demo agents' : owned || watching === 'mine' ? 'Your agents' : 'Agents'}</h2>
             {owned && (
               <>
                 {demo && <Button onClick={() => setOpen({ type: 'code' })}>Connect your agent</Button>}

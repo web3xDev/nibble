@@ -1,8 +1,8 @@
 import { StellarWalletsKit } from '@creit.tech/stellar-wallets-kit/sdk'
-import { Networks } from '@creit.tech/stellar-wallets-kit/types'
+import { LocalStorageKeys, Networks } from '@creit.tech/stellar-wallets-kit/types'
 import { AlbedoModule } from '@creit.tech/stellar-wallets-kit/modules/albedo'
 import { LobstrModule } from '@creit.tech/stellar-wallets-kit/modules/lobstr'
-import { VarialModule } from '@creit.tech/stellar-wallets-kit/modules/varial'
+import { VARIAL_ID, VarialModule } from '@creit.tech/stellar-wallets-kit/modules/varial'
 import { xBullModule } from '@creit.tech/stellar-wallets-kit/modules/xbull'
 import { arg, read, send, testnet, type Signer } from '@nibble/core'
 import { Asset, Keypair, Operation, TransactionBuilder, nativeToScVal, rpc, scValToNative } from '@stellar/stellar-sdk'
@@ -28,6 +28,26 @@ export async function connect(): Promise<Signer | null> {
     if ((error as { code?: number }).code === -1) return null
     throw error
   }
+  return signerFor(address)
+}
+
+/** A wallet was connected when this browser last showed the app. */
+export const wasConnected = () => !!localStorage.getItem(LocalStorageKeys.activeAddress)
+
+/** Connects the wallet from the last visit again, without asking. Returns null if that does not work. */
+export async function reconnect(): Promise<Signer | null> {
+  try {
+    const { address } = await StellarWalletsKit.getAddress()
+    const wallet = StellarWalletsKit.selectedModule
+    // Varial can quietly tell that another account was chosen since. The others would open a window.
+    const current = wallet.productId === VARIAL_ID ? await wallet.getAddress({ skipRequestAccess: true }).catch(() => null) : null
+    return await signerFor(current?.address || address)
+  } catch {
+    return null
+  }
+}
+
+async function signerFor(address: string): Promise<Signer> {
   // Not every wallet can tell its network. Those that can must be on testnet.
   const network = await StellarWalletsKit.getNetwork().catch(() => null)
   if (network && network.networkPassphrase !== testnet.passphrase) {
@@ -102,11 +122,10 @@ export function rememberVault(owner: string, vault: string): void {
   localStorage.setItem(storageKey(owner), JSON.stringify([vault, ...known.filter((other) => other !== vault)]))
 }
 
-/** The owner's vaults, newest first: those opened in this browser, then those created in the last days. */
-export async function findVaults(owner: string): Promise<string[]> {
+/** The owner's newest vault: one opened in this browser, or else one created in the last days. */
+export async function findVault(owner: string): Promise<string | undefined> {
   const known = JSON.parse(localStorage.getItem(storageKey(owner)) ?? '[]') as string[]
-  const recent = await recentVaults(owner).catch(() => [])
-  return [...new Set([...known, ...recent])]
+  return known[0] ?? (await recentVaults(owner).catch(() => []))[0]
 }
 
 /** Public RPC servers keep events for about a week. */

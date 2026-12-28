@@ -22,7 +22,7 @@ export const TEXTS: Record<'terms' | 'privacy', Text> = {
     lead: 'No accounts, no cookies, no tracking. We don’t ask for your name or email.',
     pet: 'rabbit',
     points: [
-      ['What stays in your browser', 'The names you give your agents, the vaults you opened and your wallet settings. Clear your browser data to remove them.'],
+      ['What stays in your browser', 'The names you give your agents, the vaults you opened and the wallet you connected. Clear your browser data to remove them.'],
       ['What is public', 'Everything on Stellar is public and permanent: your wallet address, your vaults and their transactions.'],
       ['What our server keeps', 'When an agent buys from our demo price service: its public address, its payment channel and what it paid.'],
       ['Who else is involved', 'Our host, Railway, may log IP addresses. The app also connects to Stellar’s testnet server, your wallet, and Stellar Wallets Kit for the wallet logos.'],
