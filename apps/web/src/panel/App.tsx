@@ -173,7 +173,7 @@ export function App() {
             )}
           </div>
           <div className="flex max-w-[29rem] flex-col justify-center pt-3 pb-76 md:min-h-[430px] md:pt-6 md:pb-11">
-            <h1 className="text-xl font-medium">Yield your agents can spend</h1>
+            <h1 className="text-xl font-medium">{owned ? 'Yield your agents can spend' : 'Yield the agents can spend'}</h1>
             {snapshot ? (
               <>
                 <Spendable key={address} units={agents.reduce((sum, { credit }) => sum + credit, 0n)} price={price} />
@@ -220,7 +220,7 @@ export function App() {
         {stale && snapshot && <p role="status" className="pt-6 font-semibold text-amber">Stellar testnet does not answer. These are the last known numbers.</p>}
         <section className="pt-10">
           <div className="mb-4 flex flex-wrap items-center gap-3">
-            <h2 className="mr-auto text-[26px]">Agents</h2>
+            <h2 className="mr-auto text-[26px]">{owned ? 'Your agents' : 'Agents'}</h2>
             {owned && (
               <>
                 <Button disabled={busy || freeBps < 100} title={freeBps < 100 ? 'The agents already share all of the yield' : undefined} onClick={() => setOpen({ type: 'add' })}>
