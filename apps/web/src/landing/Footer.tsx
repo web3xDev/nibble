@@ -18,7 +18,7 @@ const COLUMNS = [
 
 export function Footer() {
   return (
-    <footer className="overflow-hidden bg-deep text-mist">
+    <footer className="overflow-hidden bg-forest text-white">
       <div className="mx-auto max-w-[1240px] px-4 pt-[clamp(3rem,5vw,4.5rem)] sm:px-10">
         <div className="grid grid-cols-2 gap-x-6 gap-y-9 sm:grid-cols-3 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
           <div className="col-span-2 sm:col-span-3 lg:col-span-1">

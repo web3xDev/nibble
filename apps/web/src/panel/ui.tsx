@@ -2,8 +2,7 @@ import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from
 
 const LOOKS = {
   plain: 'border-line bg-white hover:not-disabled:border-ink',
-  main: 'border-forest bg-forest text-white hover:not-disabled:bg-deep',
-  gold: 'border-gold bg-gold text-[#2b1c00] hover:not-disabled:brightness-105',
+  main: 'border-forest bg-forest text-white hover:not-disabled:brightness-110',
   stop: 'border-line bg-white text-stop hover:not-disabled:border-stop',
   danger: 'border-stop bg-stop text-white hover:not-disabled:brightness-110',
 }
@@ -40,7 +39,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
       ref={ref}
       aria-label={title}
       onClose={onClose}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl p-6 text-ink backdrop:bg-deep/70"
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl p-6 text-ink backdrop:bg-black/45"
     >
       <h2 className="text-2xl">{title}</h2>
       {children}

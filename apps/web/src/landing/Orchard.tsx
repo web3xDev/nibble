@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Acorn, type Kind } from '../shared/Pet.tsx'
-import { ACORNS, HangingAcorns, SeatedPet, Tree, dropAcorn, type Place } from '../shared/scenery.tsx'
+import { ACORNS, Cloud, HangingAcorns, SeatedPet, Tree, dropAcorn, type Place } from '../shared/scenery.tsx'
 
 const TREE_SCALE = 1.1
 const EVERY_MS = 2_400
@@ -43,12 +43,7 @@ export function Orchard({ className }: { className: string }) {
     >
       <circle cx="985" cy="170" r="74" fill="#fff6d2" />
       {CLOUDS.map(([x, y, scale]) => (
-        <path
-          key={x}
-          transform={`translate(${x} ${y}) scale(${scale})`}
-          d="M0 40Q-26 40-26 20Q-26 2-4 2Q6-22 34-18Q58-32 76-6Q106-8 106 18Q106 40 80 40Z"
-          fill="#ffeedd"
-        />
+        <Cloud key={x} x={x} y={y} scale={scale} />
       ))}
       <path d="M-3000 520V360Q-500 300 0 360Q200 250 460 330T900 300T1200 330Q1700 260 4200 350V520Z" fill="#a9cf6d" />
       <path d="M-3000 520V430Q-400 370 100 410Q400 340 700 400T1200 380Q1700 350 4200 420V520Z" fill="#7fbf62" />
