@@ -25,7 +25,7 @@ type Props = {
 
 export function VaultCard(props: Props) {
   return (
-    <section className="grid content-start gap-3 self-start rounded-3xl bg-meadow p-5 sm:p-6">
+    <section id="vault" className="grid content-start gap-3 self-start rounded-3xl bg-meadow p-5 sm:p-6">
       <h2 className="text-[26px]">Your vault</h2>
       <Body {...props} />
     </section>
