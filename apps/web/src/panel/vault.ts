@@ -10,18 +10,20 @@ export type Snapshot = {
   paused: boolean
   owner: string
   strategy: string
+  /** Nibble's share of the yield, in basis points. */
+  feeBps: number
 }
 
 async function load(address: string): Promise<Snapshot> {
   const vault = new Vault(address)
-  const [state, agents, paused, owner, { strategy }] = await Promise.all([
+  const [state, agents, paused, owner, { strategy, feeBps }] = await Promise.all([
     vault.state(),
     vault.agents(),
     vault.paused(),
     vault.owner(),
     vault.config(),
   ])
-  return { address, state, agents, paused, owner, strategy }
+  return { address, state, agents, paused, owner, strategy, feeBps }
 }
 
 /** Follows a vault. When the network fails, the last known numbers stay and `stale` is set. */
