@@ -157,6 +157,7 @@ All addresses are in [`deployments/testnet.json`](deployments/testnet.json).
 
 Transactions to look at:
 
+- The live demo's merchant collecting [251 payments in one transaction](https://stellar.expert/explorer/testnet/tx/e736a5f6043fa12ac2ad9f56c3bc7823ed724a9081fed922e3b8931a3a52a81c), all paid from the yield of the vault above.
 - An agent paying from **real Blend yield**, in [an earlier vault](https://stellar.expert/explorer/testnet/contract/CAJSJSXRKYYDYLWSYZYHUVQZFXRU4YRVWUYLEQPEO2IPRWB4WMWBXOJL): [the vault opens a channel](https://stellar.expert/explorer/testnet/tx/c111fc19ca5d51eb3868a142f6d7dde6d6ac088d4f6d2917b600f49d9bfaa0ef), [the merchant collects three payments and the rest returns to the vault](https://stellar.expert/explorer/testnet/tx/ebdc42910ab992e9f011e044565d47db3bb18f124d4f2c1b77abf3dc48d203f4), [the vault credits it back to the agent's budget](https://stellar.expert/explorer/testnet/tx/a2f97be1357abe0a8864eb840bf6b868e0745b2389e75520deeb3f5992e85567).
 - A stolen agent key [failing to withdraw the principal](https://stellar.expert/explorer/testnet/tx/5a0d4b839f44d59a00dc63db7f850f1ad78397d996882cbfb6376d0d2a087ef8), and the owner [withdrawing all of it](https://stellar.expert/explorer/testnet/tx/89dbc6fe859e0c6800ef2b040d3d10ebbcaebc1a9729669ef5282c0916618a33).
 
