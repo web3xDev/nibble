@@ -14,7 +14,7 @@ import { blend, explorer, factory, testAssets } from './deployment.ts'
 import { explain } from './errors.ts'
 import { fineMoney, money, nearLimit, requests, short, statusOf, usedPercent } from './format.ts'
 import { saveName, savedName } from './names.ts'
-import { useVault } from './vault.ts'
+import { useVault, type Snapshot } from './vault.ts'
 import { connect, disconnect, findVaults, getTestTokens, loadFunds, rememberVault, type Funds } from './wallet.ts'
 
 const DEFAULT_PRICE = '0.001'
@@ -207,17 +207,7 @@ export function App() {
                 </p>
               </>
             )}
-            <div className="mt-7 max-w-[23rem] rounded-2xl bg-white px-5 py-4">
-              <p className="text-[15px] text-soft">{owned ? 'Your principal' : 'Principal'}</p>
-              <div className="font-display text-3xl font-semibold">{snapshot ? `${money(snapshot.state.principal)} USDC` : <Blank>50,000.00 USDC</Blank>}</div>
-              <p className="text-[15px] text-soft">
-                {snapshot?.strategy === blend.strategy && (
-                  <>Lent out on <a href={explorer('contract', blend.strategy)} className="text-ink underline underline-offset-2">Blend</a>. </>
-                )}
-                Agents cannot touch this.
-                {snapshot?.strategy === testAssets.strategy && ' Its yield is simulated.'}
-              </p>
-            </div>
+            <Principal snapshot={snapshot} owned={owned} />
           </div>
         </div>
       </header>
@@ -382,6 +372,44 @@ function Spendable({ units, price }: { units: bigint; price: string }) {
         Pays for {requests(shown, price)} requests at {price} each
       </p>
     </>
+  )
+}
+
+function Principal({ snapshot, owned }: { snapshot: Snapshot | null; owned: boolean }) {
+  const isSimulated = snapshot?.strategy === testAssets.strategy
+  return (
+    <div className="mt-7 max-w-[23rem] rounded-2xl bg-white px-5 py-4">
+      <p className="text-[15px] text-soft">{owned ? 'Your principal' : 'Principal'}</p>
+      <div className="font-display text-3xl font-semibold">{snapshot ? `${money(snapshot.state.principal)} USDC` : <Blank>50,000.00 USDC</Blank>}</div>
+      <p className="mt-0.5 flex items-center gap-1.5 text-[15px] text-soft">
+        <Lock />
+        Agents cannot touch this.
+      </p>
+      <p className="mt-3 flex justify-between gap-3 border-t-[1.5px] border-line pt-2.5 text-[15px]">
+        <span className="text-soft">
+          {isSimulated ? 'Earned, simulated' : 'Earned'}
+          {snapshot?.strategy === blend.strategy && (
+            <> on <a href={explorer('contract', blend.strategy)} className="text-ink underline underline-offset-2">Blend</a></>
+          )}
+        </span>
+        <b className="font-semibold tabular-nums">{snapshot ? <Earned key={snapshot.address} units={snapshot.state.totalYield} /> : <Blank>+0.0000 USDC</Blank>}</b>
+      </p>
+    </div>
+  )
+}
+
+/** Mounted once the amount is known, so that it does not count up from zero. */
+function Earned({ units }: { units: bigint }) {
+  return <>+{fineMoney(useGlide(units, REFRESH_MS))} USDC</>
+}
+
+function Lock() {
+  return (
+    <svg viewBox="0 0 48 48" className="size-5 shrink-0" aria-hidden="true">
+      <path d="M15 22v-7a9 9 0 0 1 18 0v7" fill="none" stroke="#5b3620" strokeWidth="5" />
+      <rect x="8" y="20" width="32" height="24" rx="7" fill="#f7b733" stroke="#5b3620" strokeWidth="3" />
+      <path d="M24 29v8" stroke="#5b3620" strokeWidth="5" strokeLinecap="round" />
+    </svg>
   )
 }
 
