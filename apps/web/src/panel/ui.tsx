@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from
 
 const LOOKS = {
   plain: 'border-line bg-white hover:not-disabled:border-ink',
-  main: 'border-ink bg-ink text-white hover:not-disabled:bg-deep',
+  main: 'border-forest bg-forest text-white hover:not-disabled:bg-deep',
   gold: 'border-gold bg-gold text-[#2b1c00] hover:not-disabled:brightness-105',
   stop: 'border-line bg-white text-stop hover:not-disabled:border-stop',
   danger: 'border-stop bg-stop text-white hover:not-disabled:brightness-110',

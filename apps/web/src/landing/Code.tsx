@@ -28,15 +28,15 @@ export function Code() {
             type="button"
             aria-pressed={shown === name}
             onClick={() => setShown(name)}
-            className="min-h-11 rounded-t-xl px-4.5 font-semibold text-mist aria-pressed:bg-[#0b2a1c] aria-pressed:text-white"
+            className="min-h-11 rounded-t-xl px-4.5 font-semibold aria-pressed:bg-cream aria-pressed:text-ink"
           >
             {name}
           </button>
         ))}
       </div>
-      <pre tabIndex={0} className="overflow-x-auto rounded-b-2xl rounded-tr-2xl bg-[#0b2a1c] px-4 py-5 text-[13px] leading-relaxed text-[#e5f1e6] sm:px-6 sm:text-base">
+      <pre tabIndex={0} className="overflow-x-auto rounded-b-2xl rounded-tr-2xl bg-cream px-4 py-5 text-[13px] leading-relaxed text-ink sm:px-6 sm:text-base">
         {EXAMPLES[shown].split(/(^ *\/\/.*|\b(?:const|await|new|return)\b)/m).map((part, i) => (
-          <span key={i} className={part.trimStart().startsWith('//') ? 'text-[#8fb39b]' : i % 2 ? 'text-sky' : ''}>
+          <span key={i} className={part.trimStart().startsWith('//') ? 'text-soft' : i % 2 ? 'text-[#a34a12]' : ''}>
             {part}
           </span>
         ))}

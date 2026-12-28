@@ -24,7 +24,7 @@ const ATTEMPTS = [
 export function Landing() {
   return (
     <>
-      <header className="flex min-h-svh flex-col overflow-hidden bg-sky text-center">
+      <header className="flex min-h-svh flex-col overflow-hidden bg-linear-to-b from-sky from-25% to-peach to-85% text-center">
         <Wide className="relative z-1 w-full">
           <nav className="flex items-center gap-x-6 py-4 text-left">
             <b className="mr-auto font-display text-[28px]">Nibble</b>
@@ -100,10 +100,10 @@ export function Landing() {
           </div>
         </Band>
 
-        <Band id="developers" className="bg-deep text-white" columns>
+        <Band id="developers" className="bg-forest text-white" columns>
           <div>
             <Title>A fetch that pays for itself</Title>
-            <Lead className="text-[#dcebdd]">
+            <Lead>
               Your agent gets one function that pays when an API asks for money. Your API needs one line to charge for an answer. Payments run over
               Stellar’s MPP channels, so thousands of requests settle in a few transactions.
             </Lead>
@@ -145,6 +145,6 @@ function Lead({ className = '', children }: { className?: string; children: Reac
 }
 
 function Action({ light, className = '', ...props }: ComponentProps<'a'> & { light?: boolean }) {
-  const look = light ? 'bg-white text-ink hover:bg-meadow' : 'bg-ink text-white hover:bg-deep'
+  const look = light ? 'bg-white text-ink hover:bg-meadow' : 'bg-forest text-white hover:bg-deep'
   return <a className={`inline-flex min-h-13 items-center justify-center rounded-2xl px-6 text-[17px] font-semibold ${look} ${className}`} {...props} />
 }
