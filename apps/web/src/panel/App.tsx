@@ -237,7 +237,8 @@ export function App() {
         </Banner>
       ) : null}
 
-      <main className="mx-auto max-w-[1240px] px-4 pb-14 sm:px-10">
+      {/* Until the vault is there, the footer waits below the screen instead of jumping down. */}
+      <main className={`mx-auto max-w-[1240px] px-4 pb-14 sm:px-10 ${snapshot ? '' : 'min-h-svh'}`}>
         {stale && snapshot && <p role="status" className="pt-6 font-semibold text-amber">Stellar testnet does not answer. These are the last known numbers.</p>}
         <section className="pt-10">
           <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -287,6 +288,7 @@ export function App() {
         <div className="grid gap-9 pt-10 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
           <Payments
             sales={ours}
+            hasAgents={agents.length > 0}
             connected={connected}
             merchant={demo?.merchant.name ?? 'the merchant'}
             describe={(agent) => ({ name: nameOf(agent), kind: kindOf(agent) })}
