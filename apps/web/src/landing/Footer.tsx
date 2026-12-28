@@ -34,7 +34,7 @@ export function Footer() {
               <ul className="mt-1.5">
                 {links.map(([label, target]) => (
                   <li key={label}>
-                    <a href={target} className="inline-block py-1.5 hover:text-sky hover:underline">
+                    <a href={target} className="inline-block py-1.5 quiet-link hover:text-sky">
                       {label}
                     </a>
                   </li>

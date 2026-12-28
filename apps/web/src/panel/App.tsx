@@ -335,8 +335,8 @@ export function App() {
       {notice && (
         <div role="status" className={`fixed inset-x-4 top-3 z-10 mx-auto flex max-w-lg flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl px-5 py-3 text-white shadow-lg ${notice.kind === 'failed' ? 'bg-stop' : 'bg-forest'}`}>
           <p className="min-w-0 flex-1">{notice.text}</p>
-          {notice.hash && <a className="underline" href={explorer('tx', notice.hash)} target="_blank" rel="noreferrer">See transaction</a>}
-          {!busy && <button type="button" className="min-h-11 font-semibold" onClick={() => setNotice(null)}>Close</button>}
+          {notice.hash && <a className="link" href={explorer('tx', notice.hash)} target="_blank" rel="noreferrer">See transaction</a>}
+          {!busy && <button type="button" className="min-h-11 font-semibold hover:opacity-65" onClick={() => setNotice(null)}>Close</button>}
         </div>
       )}
 
@@ -379,7 +379,7 @@ function chooseAmount() {
 
 function Tab({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" aria-pressed={active} onClick={onClick} className="flex min-h-10 items-center gap-1.5 rounded-[0.7rem] px-4 aria-pressed:bg-white">
+    <button type="button" aria-pressed={active} onClick={onClick} className="flex min-h-10 items-center gap-1.5 rounded-[0.7rem] px-4 hover:bg-white/50 aria-pressed:bg-white">
       {children}
     </button>
   )
@@ -421,7 +421,7 @@ function Principal({ snapshot, owned }: { snapshot: Snapshot | null; owned: bool
         <span className="text-soft">
           {isSimulated ? 'Earned, simulated' : 'Earned'}
           {snapshot?.strategy === blend.strategy && (
-            <> on <a href={explorer('contract', blend.strategy)} className="text-ink underline underline-offset-2">Blend</a></>
+            <> on <a href={explorer('contract', blend.strategy)} className="text-ink link">Blend</a></>
           )}
         </span>
         <b className="font-semibold tabular-nums">{snapshot ? <Earned key={snapshot.address} units={snapshot.state.totalYield} /> : <Blank>+0.0000 USDC</Blank>}</b>

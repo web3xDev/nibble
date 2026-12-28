@@ -11,7 +11,7 @@ export function Footer({ vault }: { vault?: string }) {
         <p>Testnet beta</p>
         <nav aria-label="Links" className="flex flex-wrap gap-x-6 max-md:w-full md:ml-auto">
           {links.map(([label, target]) => (
-            <a key={label} href={target} className="py-2.5 hover:text-sky hover:underline">
+            <a key={label} href={target} className="py-2.5 quiet-link hover:text-sky">
               {label}
             </a>
           ))}
