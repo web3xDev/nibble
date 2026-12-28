@@ -92,7 +92,7 @@ export function Landing() {
           </div>
           <div>
             <Title>What if someone steals your agent’s key?</Title>
-            <Lead>The contract checks every spend. At worst, a thief uses up the agent’s daily allowance and the few XLM it holds for fees.</Lead>
+            <Lead>Your savings stay safe. The thief can spend only the agent’s daily limit, until you stop it.</Lead>
             <ul className="mt-6">
               {ATTEMPTS.map(({ what, result }) => (
                 <li key={what} className="flex items-center justify-between gap-4 border-t-[1.5px] border-line py-4 text-lg">
