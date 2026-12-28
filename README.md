@@ -149,7 +149,7 @@ await vault.addAgent('G...', { weightBps: 5_000, dailyLimit: toUnits('1'), merch
 | Contract | Address |
 |---|---|
 | Vault factory | [`CCBWH4EG…QCQXV`](https://stellar.expert/explorer/testnet/contract/CCBWH4EGTPHOU362S4RI4IYTHVNSUTMVR5KLM7MYSDQ5MCLVYL5QCQXV) |
-| Vault earning real Blend testnet interest on 6,000 test USDC | [`CAJSJSXR…BXOJL`](https://stellar.expert/explorer/testnet/contract/CAJSJSXRKYYDYLWSYZYHUVQZFXRU4YRVWUYLEQPEO2IPRWB4WMWBXOJL) |
+| Vault of the live demo: 30,000 test USDC on Blend, whose real testnet interest pays three agents | [`CCBCQYXU…XSJZZ`](https://stellar.expert/explorer/testnet/contract/CCBCQYXU4KQ3SKPPU3H7EIXKOZCWBDSN7D6NNI7QQXNOMZVBFVFXSJZZ) |
 | Blend strategy | [`CCMYZSES…M2HCX`](https://stellar.expert/explorer/testnet/contract/CCMYZSESPX463FX6IYWYIHY3O4HYFWT27ZWHPCYBCXI6BTF2ZOIM2HCX) |
 | Simulated strategy, used by `npm run demo` and by vaults opened in the app | [`CCVVUUSZ…TJ4SG`](https://stellar.expert/explorer/testnet/contract/CCVVUUSZFF2K2QGKV73RMK7PRQOS4EWIW3C3WXLWN3HVKQGZGEATJ4SG) |
 
@@ -157,7 +157,7 @@ All addresses are in [`deployments/testnet.json`](deployments/testnet.json).
 
 Transactions to look at:
 
-- An agent paying from **real Blend yield**: [the vault opens a channel](https://stellar.expert/explorer/testnet/tx/c111fc19ca5d51eb3868a142f6d7dde6d6ac088d4f6d2917b600f49d9bfaa0ef), [the merchant collects three payments and the rest returns to the vault](https://stellar.expert/explorer/testnet/tx/ebdc42910ab992e9f011e044565d47db3bb18f124d4f2c1b77abf3dc48d203f4), [the vault credits it back to the agent's budget](https://stellar.expert/explorer/testnet/tx/a2f97be1357abe0a8864eb840bf6b868e0745b2389e75520deeb3f5992e85567).
+- An agent paying from **real Blend yield**, in [an earlier vault](https://stellar.expert/explorer/testnet/contract/CAJSJSXRKYYDYLWSYZYHUVQZFXRU4YRVWUYLEQPEO2IPRWB4WMWBXOJL): [the vault opens a channel](https://stellar.expert/explorer/testnet/tx/c111fc19ca5d51eb3868a142f6d7dde6d6ac088d4f6d2917b600f49d9bfaa0ef), [the merchant collects three payments and the rest returns to the vault](https://stellar.expert/explorer/testnet/tx/ebdc42910ab992e9f011e044565d47db3bb18f124d4f2c1b77abf3dc48d203f4), [the vault credits it back to the agent's budget](https://stellar.expert/explorer/testnet/tx/a2f97be1357abe0a8864eb840bf6b868e0745b2389e75520deeb3f5992e85567).
 - A stolen agent key [failing to withdraw the principal](https://stellar.expert/explorer/testnet/tx/5a0d4b839f44d59a00dc63db7f850f1ad78397d996882cbfb6376d0d2a087ef8), and the owner [withdrawing all of it](https://stellar.expert/explorer/testnet/tx/89dbc6fe859e0c6800ef2b040d3d10ebbcaebc1a9729669ef5282c0916618a33).
 
 ## What is in the repository
