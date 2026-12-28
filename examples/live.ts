@@ -16,8 +16,8 @@ import { Vault, createVault, toUnits } from '@nibble/core'
 import { sqliteStore } from '@nibble/core/store'
 import { PAIRS, PRICE, createPriceService } from '@nibble/prices'
 import {
-  BLEND_DRIP,
   accountFrom,
+  balanceOf,
   createAccount,
   deployment,
   explorer,
@@ -38,9 +38,9 @@ const AGENTS = [
   { name: 'Researcher', weightBps: 3_500, dailyLimit: '5', everyMs: 70_000 },
   { name: 'Scout', weightBps: 2_000, dailyLimit: '5', everyMs: 110_000 },
 ]
-/** Blend's faucet pays little per account, so this many accounts fetch the principal. */
-const BLEND_ACCOUNTS = 10
-const SIMULATED_PRINCIPAL = '50000'
+/** Much more would earn little: the more a Blend pool holds, the lower its rate. */
+const BLEND_PRINCIPAL = toUnits('30000')
+const SIMULATED_PRINCIPAL = toUnits('50000')
 const RETRY_MS = 60_000
 
 type Source = 'blend' | 'demo'
@@ -85,6 +85,7 @@ console.log(`Yield  ${source === 'blend' ? 'from Blend on testnet' : 'simulated'
 console.log(`Vault  ${explorer('contract', state.vault)}`)
 if (existsSync(site)) console.log(`Site   ${server.url}/\nPanel  ${server.url}/app/`)
 for (const agent of agents) void shopForever(agent)
+if (source === 'blend') void growPrincipal()
 
 // In a container this is the first process, which ignores SIGTERM unless it is handled.
 process.once('SIGTERM', () => process.exit(0))
@@ -114,6 +115,25 @@ async function shopForever({ name, account, everyMs }: (typeof agents)[number]):
   }
 }
 
+/** Blend's faucet pays little per account, so more accounts fetch the rest while the demo runs. */
+async function growPrincipal(): Promise<void> {
+  const owner = accountFrom(state.owner)
+  const vault = new Vault(state.vault, { signer: owner.signer })
+  for (;;) {
+    try {
+      // Also picks up what an earlier start fetched but could not deposit.
+      const held = await balanceOf(deployment.blend.token, owner.address)
+      if (held > 0n) await vault.deposit(held)
+      const { principal } = await vault.state()
+      if (principal >= BLEND_PRINCIPAL) return
+      await getBlendTokens(await Promise.all(Array.from({ length: 5 }, createAccount)), owner.address)
+    } catch (error) {
+      console.error('Could not add to the principal. Trying again later.', error)
+      await sleep(10 * RETRY_MS)
+    }
+  }
+}
+
 async function start(): Promise<{ source: Source; state: State }> {
   if (process.env.NIBBLE_YIELD !== 'simulated') {
     try {
@@ -133,18 +153,15 @@ async function loadState(source: Source): Promise<State> {
   console.log('Creating five testnet accounts and a vault. This takes a minute or two.')
   const [owner, seller, ...buyers] = await Promise.all([createAccount(), createAccount(), ...AGENTS.map(createAccount)])
   await Promise.all([owner!, seller!].map(trustDemoToken))
-  const principal = toUnits(source === 'blend' ? String(BLEND_ACCOUNTS * BLEND_DRIP) : SIMULATED_PRINCIPAL)
   if (source === 'blend') {
-    const team = [owner!, seller!, ...buyers]
-    const helpers = await Promise.all(Array.from({ length: BLEND_ACCOUNTS - team.length }, createAccount))
-    await getBlendTokens([...team, ...helpers])
+    await getBlendTokens([owner!, seller!, ...buyers], owner!.address)
   } else {
-    await getDemoTokens(owner!, principal)
+    await getDemoTokens(owner!, SIMULATED_PRINCIPAL)
   }
   const { strategy, token } = deployment[source]
   const { signer } = owner!
   const vault = new Vault((await createVault({ factory: deployment.factory, token, strategy, signer })).value, { signer })
-  await vault.deposit(principal)
+  await vault.deposit(await balanceOf(token, owner!.address))
   for (const [i, { weightBps, dailyLimit }] of AGENTS.entries()) {
     await vault.addAgent(buyers[i]!.address, { weightBps, dailyLimit: toUnits(dailyLimit), merchants: [seller!.address] })
   }

@@ -1,7 +1,7 @@
 /** Helpers to set up throwaway testnet accounts for the demo. */
 import { readFileSync } from 'node:fs'
 import { serve } from '@hono/node-server'
-import { arg, keypairSigner, send, testnet, type Signer } from '@nibble/core'
+import { arg, keypairSigner, read, send, testnet, type Signer } from '@nibble/core'
 import { Asset, Keypair, Operation, Transaction, TransactionBuilder, rpc, type FeeBumpTransaction } from '@stellar/stellar-sdk'
 
 export type Deployment = {
@@ -65,22 +65,26 @@ async function submit(account: Account, transaction: Transaction | FeeBumpTransa
   if (result.status !== 'SUCCESS') throw new Error(`Transaction ${hash} did not succeed: ${result.status}`)
 }
 
+/** How much of a token an account holds. */
+export function balanceOf(token: string, holder: string): Promise<bigint> {
+  return read<bigint>(testnet, token, 'balance', [arg.address(holder)])
+}
+
 export async function getDemoTokens(account: Account, amount: bigint): Promise<void> {
   await send(testnet, account.signer, deployment.demo.faucet, 'drip', [arg.address(account.address), arg.i128(amount)])
 }
 
 /** The faucet of Blend's own testnet app. It pays every account once. */
 const BLEND_FAUCET = 'https://ewqw4hx7oa.execute-api.us-east-1.amazonaws.com/getAssets'
-export const BLEND_DRIP = 1_000
+const BLEND_DRIP = 1_000
 
-/** Fetches Blend's test USDC with every account and sends all of it to the first one. */
-export async function getBlendTokens(accounts: Account[]): Promise<void> {
+/** Fetches Blend's test USDC with every account and sends all of it to one of them, or to someone else. */
+export async function getBlendTokens(accounts: Account[], receiver: string): Promise<void> {
   // One at a time, because all payouts come from the same faucet account.
   for (const account of accounts) await claimBlendTokens(account)
   const [code, issuer] = deployment.blend.asset.split(':')
-  const [receiver, ...others] = accounts
-  const payment = Operation.payment({ destination: receiver!.address, asset: new Asset(code!, issuer!), amount: String(BLEND_DRIP) })
-  await Promise.all(others.map((account) => perform(account, payment)))
+  const payment = Operation.payment({ destination: receiver, asset: new Asset(code!, issuer!), amount: String(BLEND_DRIP) })
+  await Promise.all(accounts.filter(({ address }) => address !== receiver).map((account) => perform(account, payment)))
 }
 
 async function claimBlendTokens(account: Account): Promise<void> {
