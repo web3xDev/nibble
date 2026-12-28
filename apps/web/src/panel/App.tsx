@@ -28,7 +28,7 @@ type Open = { type: 'stop'; agent: AgentRecord } | { type: 'stopAll' } | { type:
 
 export function App() {
   const { demo, failed } = useDemo()
-  const { sales, connected } = useSales()
+  const { sales, settlements, connected } = useSales()
   const [signer, setSigner] = useState<Signer | null>(null)
   const [mine, setMine] = useState<string>()
   const [watching, setWatching] = useState<'demo' | 'mine'>('demo')
@@ -305,6 +305,7 @@ export function App() {
           <div className="grid gap-9 pt-10 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
             <Payments
               sales={ours}
+              settlement={settlements.find(({ agent }) => agents.some(({ address }) => address === agent))}
               hasAgents={isLoadingDemo || agents.length > 0}
               connected={connected}
               merchant={demo?.merchant.name ?? 'the merchant'}

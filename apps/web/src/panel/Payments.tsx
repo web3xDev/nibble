@@ -1,8 +1,10 @@
-import type { Sale } from '@nibble/prices'
+import type { Sale, Settlement } from '@nibble/prices'
 import { useEffect, useState } from 'react'
 import { saleKey } from './demo.ts'
+import { explorer } from './deployment.ts'
 import { ago } from './format.ts'
 import { BACKDROP, Pet, type Kind } from '../shared/Pet.tsx'
+import { Stall } from '../shared/Stall.tsx'
 
 const SHOWN = 6
 /** Every row is equally high, however long a name is, so that nothing below the list moves. */
@@ -10,6 +12,8 @@ const ROW = 'grid h-24 grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-3
 
 type Props = {
   sales: Sale[]
+  /** The latest one. */
+  settlement?: Settlement
   /** Without agents no payment will come, so no space is kept for any. */
   hasAgents: boolean
   connected: boolean
@@ -17,7 +21,7 @@ type Props = {
   describe: (agent: string) => { name: string; kind: Kind }
 }
 
-export function Payments({ sales, hasAgents, connected, merchant, describe }: Props) {
+export function Payments({ sales, settlement, hasAgents, connected, merchant, describe }: Props) {
   const [now, setNow] = useState(Date.now())
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1_000)
@@ -30,6 +34,7 @@ export function Payments({ sales, hasAgents, connected, merchant, describe }: Pr
         <h2 className="text-[26px]">Live payments</h2>
         <span className="text-[15px] text-soft">{!connected ? 'Connecting to the merchant…' : sales.length > 0 || !hasAgents ? 'Straight from the merchant' : 'Waiting for the first payment…'}</span>
       </div>
+      {settlement && <Settled settlement={settlement} now={now} />}
       {sales.length === 0 && !hasAgents ? (
         <p className="border-t-[1.5px] border-line py-6 text-soft">
           No payments yet. They show up here the moment one of these agents pays {merchant}.
@@ -69,5 +74,24 @@ export function Payments({ sales, hasAgents, connected, merchant, describe }: Pr
         </ul>
       )}
     </section>
+  )
+}
+
+function Settled({ settlement: { collected, payments, hash, at }, now }: { settlement: Settlement; now: number }) {
+  return (
+    <div className="mb-4 flex items-center gap-3.5 rounded-[1.25rem] bg-meadow px-4 py-3.5">
+      <svg viewBox="-10 2 136 156" className="h-11 shrink-0" aria-hidden="true">
+        <Stall />
+      </svg>
+      <div className="flex flex-1 flex-wrap items-center justify-between gap-x-4">
+        <div>
+          <b className="font-semibold">Settled on Stellar: {collected} USDC</b>
+          <small className="block text-sm text-soft">
+            {payments} {payments === 1 ? 'payment' : 'payments'} in one transaction, {ago(at, now)}
+          </small>
+        </div>
+        <a href={explorer('tx', hash)} target="_blank" rel="noreferrer" className="font-semibold link">See transaction</a>
+      </div>
+    </div>
   )
 }

@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url'
 import { serveStatic } from '@hono/node-server/serve-static'
 import { Hono } from 'hono'
 import { BudgetExhaustedError, connectAgent } from '@nibble/agent'
-import { Vault, createVault, toUnits } from '@nibble/core'
+import { Vault, createVault, fromUnits, toUnits } from '@nibble/core'
 import { sqliteStore } from '@nibble/core/store'
 import { PAIRS, PRICE, createPriceService } from '@nibble/prices'
 import {
@@ -42,6 +42,8 @@ const AGENTS = [
 const BLEND_PRINCIPAL = toUnits('30000')
 const SIMULATED_PRINCIPAL = toUnits('50000')
 const RETRY_MS = 60_000
+/** An agent closes its channel after this many payments, so the shop collects them on Stellar. */
+const PAYMENTS_PER_CHANNEL = 25
 
 type Source = 'blend' | 'demo'
 type State = { vault: string; owner: string; shop: string; challengeSecret: string; agents: string[] }
@@ -95,15 +97,23 @@ async function shopForever({ name, account, everyMs }: (typeof agents)[number]):
     vault: state.vault,
     secret: account.secret,
     maxPrice: PRICE,
+    // Exactly what the payments need. Money that comes back still counts towards the daily limit.
+    channelSize: fromUnits(toUnits(PRICE) * BigInt(PAYMENTS_PER_CHANNEL)),
     merchants: { [server.url]: shop.address },
     store: sqliteStore(join(directory, `${name.toLowerCase()}.db`)),
   })
   let resting = false
+  // The first channel closes early, so that there is a transaction to look at soon after a start.
+  let paymentsLeft = 3
   for (let i = 0; ; i++) {
     try {
       const response = await agent.fetch(`${server.url}/v1/prices/${PAIRS[i % PAIRS.length]}`)
       if (!response.ok) throw new Error(`The price service answered ${response.status}`)
       resting = false
+      if (--paymentsLeft <= 0) {
+        await agent.close(server.url)
+        paymentsLeft = PAYMENTS_PER_CHANNEL
+      }
       // A little irregular, like real use.
       await sleep(everyMs * (0.7 + Math.random() * 0.6))
     } catch (error) {
