@@ -2,7 +2,7 @@ import { useEffect, type ComponentProps, type ReactNode } from 'react'
 import app from './app.webp'
 import { Calculator } from './Calculator.tsx'
 import { Code } from './Code.tsx'
-import { Growing, Heist, Planting, Spending } from './drawings.tsx'
+import { Growing, Heist, InlineCoin, Planting, Spending } from './drawings.tsx'
 import { Footer } from './Footer.tsx'
 import { APP, GITHUB } from '../shared/links.ts'
 import { Orchard } from './Orchard.tsx'
@@ -49,7 +49,7 @@ export function Landing() {
             pay their own bills.
           </h1>
           <p className="mx-auto mt-4 mb-6 max-w-[33em] text-[clamp(1.1rem,1.7vw,1.3rem)]">
-            Deposit USDC once. Its yield pays for the APIs and data they use, and they can never touch the deposit.
+            Deposit <span className="whitespace-nowrap"><InlineCoin /> USDC</span> once. Its yield pays for the APIs and data they use, and they can never touch the deposit.
           </p>
           <div className="flex flex-wrap justify-center gap-3">
             <Action href={APP}>Open app</Action>

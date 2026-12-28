@@ -67,6 +67,13 @@ function Coin({ x, y, r }: { x: number; y: number; r: number }) {
   )
 }
 
+/** The same coin, as large as the text it stands in. */
+export const InlineCoin = () => (
+  <svg viewBox="0 0 54 54" className="mx-[0.1em] inline-block size-[1.3em] align-[-0.3em]" aria-hidden="true">
+    <Coin x={25} y={25} r={24} />
+  </svg>
+)
+
 export const Planting = () => (
   <StepPicture>
     <path d="M150 190Q200 160 250 190Z" fill="#7a4a29" />
