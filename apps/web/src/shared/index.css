@@ -59,16 +59,6 @@
   }
 }
 
-/* A white tilted label. Its size follows the text. */
-@utility sticker {
-  display: inline-block;
-  rotate: -2.5deg;
-  border: max(2px, 0.045em) solid var(--color-bark);
-  border-radius: 0.28em;
-  background: white;
-  box-shadow: 0 max(3px, 0.075em) 0 var(--color-bark);
-}
-
 @layer base {
   html {
     color-scheme: light;
