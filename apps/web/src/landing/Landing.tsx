@@ -110,11 +110,8 @@ export function Landing() {
 
         <Band id="developers" className="bg-forest text-white" columns>
           <div>
-            <Title>A fetch that pays for itself</Title>
-            <Lead>
-              Your agent gets one function that pays when an API asks for money. Your API needs one line to charge for an answer. Payments run over
-              Stellar’s MPP channels, so thousands of requests settle in a few transactions.
-            </Lead>
+            <Title>Add it with a few lines of code</Title>
+            <Lead>Your agent pays for each API request from its yield. Selling an API? Charge per request with one line.</Lead>
             <Action href={`${GITHUB}#use-it`} light className="mt-6">Read the guide</Action>
           </div>
           <Code />
