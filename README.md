@@ -4,6 +4,10 @@
 
 Nibble is payment infrastructure for AI agents on Stellar. You deposit USDC once and it earns yield. Your agents pay for APIs and data with that yield only, so their budget refills itself. The deposit stays yours to withdraw, and agents can never touch it.
 
+**[Open the live demo](https://clever-enjoyment-production-1b29dbdc.up.railway.app/app/)** or visit the [website](https://clever-enjoyment-production-1b29dbdc.up.railway.app). You can watch it without a wallet.
+
+[![A rabbit, a hedgehog and a squirrel look over the words: Your agents pay their own bills](apps/web/public/card.png)](https://clever-enjoyment-production-1b29dbdc.up.railway.app/app/)
+
 It runs on **Stellar testnet**. It has not been professionally audited, so do not use it with real money.
 
 ## Who it is for
@@ -195,7 +199,7 @@ They include 6,000 random steps of valid, invalid and hostile calls, half of the
 - The vault that the app shows first earns real interest from Blend, but on testnet: the money is worthless and the rate says nothing about mainnet.
 
 **Unfinished**
-- The panel has been tested on testnet with a simulated wallet extension, not yet with a real one.
+- With a real wallet, the app has been tried by hand on testnet with Varial: opening a vault, depositing and adding an agent. The other wallets it offers have not been tried.
 - The app opens new vaults with the simulated yield source only. For Blend, use the `core` package.
 - The packages are not published on npm.
 
