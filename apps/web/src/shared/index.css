@@ -21,6 +21,17 @@
   --animate-arrive: arrive 0.5s ease-out;
   --animate-snore: snore 2.8s ease-in-out infinite;
 
+  --animate-blink: blink 4.6s linear var(--blink-delay, 0s) infinite;
+
+  @keyframes blink {
+    0%, 94%, 100% {
+      transform: none;
+    }
+    97% {
+      transform: scaleY(0.1);
+    }
+  }
+
   @keyframes snore {
     50% {
       opacity: 0.35;
