@@ -52,7 +52,7 @@ export function Landing() {
             Deposit USDC once. What it earns pays for the APIs and data they use, and they can never touch the deposit.
           </p>
           <div className="flex flex-wrap justify-center gap-3">
-            <Action href={APP}>Watch it live</Action>
+            <Action href={APP}>Open app</Action>
             <Action href={GITHUB} light>View on GitHub</Action>
           </div>
         </Wide>
