@@ -17,6 +17,15 @@ export function Button({ look = 'plain', className = '', ...props }: ComponentPr
   )
 }
 
+/** Stands in for a value that is still loading, and takes the space of the sample text it is given. */
+export function Blank({ children, className = 'bg-line/70' }: { children: ReactNode; className?: string }) {
+  return (
+    <span aria-hidden="true" className={`animate-pulse rounded-lg text-transparent select-none ${className}`}>
+      {children}
+    </span>
+  )
+}
+
 export function Field({ label, hint, ...props }: ComponentProps<'input'> & { label: string; hint?: string }) {
   return (
     <label className="block font-semibold">

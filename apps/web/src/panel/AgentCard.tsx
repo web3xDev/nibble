@@ -1,11 +1,12 @@
 import type { AgentRecord } from '@nibble/core'
 import { money, nearLimit, requests, short, usedPercent, type Status } from './format.ts'
 import { BACKDROP, Pet, type Kind } from '../shared/Pet.tsx'
-import { Button } from './ui.tsx'
+import { Blank, Button } from './ui.tsx'
 
 type Props = {
-  agent: AgentRecord
-  name: string
+  /** Null while it loads. */
+  agent: AgentRecord | null
+  name: string | undefined
   kind: Kind
   /** What one request costs, to show the budget as a number of requests. */
   price: string
@@ -23,31 +24,33 @@ export function AgentCard({ agent, name, kind, price, merchantName, status, cont
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-3.5 p-4 sm:p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <h3 className="text-xl break-words">{name}</h3>
+          <h3 className="text-xl break-words">{name ?? <Blank>Researcher</Blank>}</h3>
           {status !== 'awake' && (
             <span className="text-sm font-semibold text-soft">{status === 'stopped' ? 'Stopped' : 'Done for today'}</span>
           )}
         </div>
         <div>
-          <div className="font-display text-4xl leading-tight font-semibold">{requests(agent.credit, price)}</div>
-          <div className="text-[15px] text-soft">requests left, worth {money(agent.credit)} USDC</div>
+          <div className="font-display text-4xl leading-tight font-semibold">{agent ? requests(agent.credit, price) : <Blank>50,000</Blank>}</div>
+          <div className="text-[15px] text-soft">requests left ({agent ? money(agent.credit) : <Blank>50.00</Blank>} USDC)</div>
         </div>
         <div>
           <div className="flex flex-wrap items-baseline justify-between gap-x-3">
             <span>Daily limit</span>
             <span className="text-[15px] text-soft">
-              {money(agent.dailyLimit - agent.dailyRemaining)} of {money(agent.dailyLimit)} USDC
+              {agent ? `${money(agent.dailyLimit - agent.dailyRemaining)} of ${money(agent.dailyLimit)} USDC` : <Blank>1.00 of 20.00 USDC</Blank>}
             </span>
           </div>
           <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-line">
-            <div
-              className={`h-full rounded-full transition-[width] duration-500 ${nearLimit(agent) ? 'bg-amber' : 'bg-leaf'}`}
-              style={{ width: `${usedPercent(agent)}%` }}
-            />
+            {agent && (
+              <div
+                className={`h-full rounded-full transition-[width] duration-500 ${nearLimit(agent) ? 'bg-amber' : 'bg-leaf'}`}
+                style={{ width: `${usedPercent(agent)}%` }}
+              />
+            )}
           </div>
         </div>
-        <p className="text-[15px] text-soft">Can only pay {agent.merchants.map(merchantName).join(', ') || 'nobody yet'}</p>
-        {controls && (
+        <p className="text-[15px] text-soft">Can only pay {agent ? agent.merchants.map(merchantName).join(', ') || 'nobody yet' : <Blank>Nibble Prices</Blank>}</p>
+        {agent && controls && (
           <div className="mt-auto grid gap-2">
             {!agent.active && agent.openChannels > 0 && (
               <Button disabled={controls.busy} onClick={controls.onCollect}>

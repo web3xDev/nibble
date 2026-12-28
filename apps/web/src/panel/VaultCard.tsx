@@ -11,7 +11,8 @@ type Props = {
   owned: boolean
   /** The wallet has a vault of its own. */
   hasVault: boolean
-  state: VaultState
+  /** Null while it loads. */
+  state: VaultState | null
   funds: Funds | null
   busy: boolean
   onConnect: () => void
@@ -53,7 +54,7 @@ function Body({ wallet, owned, hasVault, state, funds, busy, ...on }: Props) {
     )
   }
   const poor = !funds?.balance
-  if (!owned) {
+  if (!owned || !state) {
     return (
       <>
         <p className="text-soft">

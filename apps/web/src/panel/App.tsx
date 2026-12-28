@@ -7,7 +7,7 @@ import { Payments } from './Payments.tsx'
 import { Footer } from './Footer.tsx'
 import { KINDS } from '../shared/Pet.tsx'
 import { Scene } from './Scene.tsx'
-import { Button, Dialog, useGlide } from './ui.tsx'
+import { Blank, Button, Dialog, useGlide } from './ui.tsx'
 import { VaultCard } from './VaultCard.tsx'
 import { useDemo, useSales } from './demo.ts'
 import { explorer, factory, testAssets } from './deployment.ts'
@@ -39,6 +39,8 @@ export function App() {
   const owned = !!signer && snapshot?.owner === signer.address
   /** Our vault, shown until someone opens their own. */
   const isDemo = watching === 'demo' && !owned
+  /** The demo always has one agent of each kind, so they can be drawn before the vault is read. */
+  const isLoadingDemo = isDemo && !snapshot
   const busy = notice?.kind === 'busy'
   const vault = useMemo(() => (address && signer ? new Vault(address, { signer }) : null), [address, signer])
 
@@ -152,7 +154,7 @@ export function App() {
     <>
       <header className="relative overflow-hidden bg-linear-to-b from-sky from-25% to-peach to-85%">
         {/* Rejoins the scene when another vault is shown, so its sales start afresh. */}
-        <Scene key={address} seats={agents.map((agent) => ({ address: agent.address, asleep: status(agent) !== 'awake' }))} sales={ours} />
+        <Scene key={address} seats={isLoadingDemo ? KINDS.map((kind) => ({ address: kind, asleep: false })) : agents.map((agent) => ({ address: agent.address, asleep: status(agent) !== 'awake' }))} sales={ours} />
         <div className="relative mx-auto max-w-[1240px] px-4 sm:px-10">
           <div className="flex flex-wrap items-center gap-3 py-4">
             <a href="/" className="mr-auto font-display text-[27px] font-bold">Nibble</a>
@@ -196,19 +198,20 @@ export function App() {
             )}
             <h1 className="text-xl font-medium">Yield {isDemo ? 'the demo' : owned ? 'your' : 'the'} agents can spend</h1>
             {snapshot ? (
-              <>
-                <Spendable key={address} units={agents.reduce((sum, { credit }) => sum + credit, 0n)} price={price} />
-                <div className="mt-7 max-w-[23rem] rounded-2xl bg-white px-5 py-4">
-                  <p className="text-[15px] text-soft">{owned ? 'Your principal' : 'Principal'}</p>
-                  <div className="font-display text-3xl font-semibold">{money(snapshot.state.principal)} USDC</div>
-                  <p className="text-[15px] text-soft">Agents cannot touch this.</p>
-                </div>
-              </>
+              <Spendable key={address} units={agents.reduce((sum, { credit }) => sum + credit, 0n)} price={price} />
             ) : (
-              <p className="mt-3 text-lg" role="status">
-                {(failed && watching === 'demo') || stale ? 'Cannot reach the vault right now. Trying again…' : 'Reading the vault from Stellar…'}
-              </p>
+              <>
+                <div className={BIG}><Blank className="bg-white/50">100.00</Blank></div>
+                <p className="text-lg" role="status">
+                  {(failed && watching === 'demo') || stale ? 'Cannot reach the vault right now. Trying again…' : 'Reading the vault from Stellar…'}
+                </p>
+              </>
             )}
+            <div className="mt-7 max-w-[23rem] rounded-2xl bg-white px-5 py-4">
+              <p className="text-[15px] text-soft">{owned ? 'Your principal' : 'Principal'}</p>
+              <div className="font-display text-3xl font-semibold">{snapshot ? `${money(snapshot.state.principal)} USDC` : <Blank>50,000.00 USDC</Blank>}</div>
+              <p className="text-[15px] text-soft">Agents cannot touch this.</p>
+            </div>
           </div>
         </div>
       </header>
@@ -253,7 +256,13 @@ export function App() {
               </>
             )}
           </div>
-          {agents.length > 0 ? (
+          {isLoadingDemo ? (
+            <div className="grid gap-4 lg:grid-cols-3">
+              {KINDS.map((kind, i) => (
+                <AgentCard key={kind} agent={null} name={demo?.agents[i]?.name} kind={kind} price={price} merchantName={merchantName} status="awake" controls={null} />
+              ))}
+            </div>
+          ) : agents.length > 0 ? (
             <div className="grid gap-4 lg:grid-cols-3">
               {agents.map((agent) => (
                 <AgentCard
@@ -288,17 +297,17 @@ export function App() {
         <div className="grid gap-9 pt-10 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
           <Payments
             sales={ours}
-            hasAgents={agents.length > 0}
+            hasAgents={isLoadingDemo || agents.length > 0}
             connected={connected}
             merchant={demo?.merchant.name ?? 'the merchant'}
             describe={(agent) => ({ name: nameOf(agent), kind: kindOf(agent) })}
           />
-          {snapshot && (
+          {(snapshot || !signer) && (
             <VaultCard
               wallet={signer?.address ?? null}
               owned={owned}
               hasVault={!!mine}
-              state={snapshot.state}
+              state={snapshot?.state ?? null}
               funds={funds}
               busy={busy}
               onConnect={connectWallet}
@@ -307,7 +316,7 @@ export function App() {
               onShowMine={() => setWatching('mine')}
               onDeposit={(amount) => act('Depositing. Confirm in your wallet.', `Deposited ${money(amount)} USDC.`, () => vault!.deposit(amount))}
               onWithdraw={(amount) => act('Withdrawing. Confirm in your wallet.', `Withdrew ${money(amount)} USDC.`, () => vault!.withdraw(amount))}
-              onClaim={() => act('Sending the yield. Confirm in your wallet.', 'The yield is in your wallet.', () => vault!.claimUnallocated(snapshot.state.unallocated))}
+              onClaim={() => act('Sending the yield. Confirm in your wallet.', 'The yield is in your wallet.', () => vault!.claimUnallocated(snapshot!.state.unallocated))}
             />
           )}
         </div>
@@ -354,15 +363,17 @@ export function App() {
   )
 }
 
+const BIG = 'mt-1 font-display text-[clamp(3.4rem,8vw,5.25rem)] leading-tight font-bold whitespace-nowrap'
+
 function Spendable({ units, price }: { units: bigint; price: string }) {
   const shown = useGlide(units, REFRESH_MS)
   return (
     <>
-      <div className="mt-1 font-display text-[clamp(3.4rem,8vw,5.25rem)] leading-tight font-bold whitespace-nowrap">
+      <div className={BIG}>
         {money(shown)} <small className="text-[0.4em] font-semibold">USDC</small>
       </div>
       <p className="text-lg">
-        Pays for {requests(shown, price)} requests at {price} USDC each
+        Pays for {requests(shown, price)} requests at {price} each
       </p>
     </>
   )
