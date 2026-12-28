@@ -10,7 +10,7 @@ after(() => void (globalThis.fetch = realFetch))
 let coinbase: () => Response
 globalThis.fetch = (async () => coinbase()) as typeof fetch
 
-const { app } = createPriceService({
+const { app, merchant } = createPriceService({
   secret: Keypair.random().secret(),
   token: randomContract(),
   store: sqliteStore(':memory:'),
@@ -28,4 +28,35 @@ test('a price is only given for a payment', async () => {
   const response = await app.request('/v1/prices/ETH-USD')
   assert.equal(response.status, 402)
   assert.doesNotMatch(await response.text(), /123\.45/)
+})
+
+test('the live feed names the agent and what it bought, also to someone who joins later', async () => {
+  coinbase = () => Response.json({ data: { amount: '123.45' } })
+  const payer = Keypair.random().publicKey()
+  const charge = merchant.charge
+  merchant.charge = async () => ({ paid: true, channel: randomContract(), payer, respond: (response) => response })
+  const before = Date.now()
+  await app.request('/v1/prices/XLM-USD')
+  merchant.charge = charge
+
+  const reader = (await app.request('/events')).body!.getReader()
+  const text = new TextDecoder().decode((await reader.read()).value)
+  await reader.cancel()
+  assert.match(text, /^event: sale$/m)
+  const sale = JSON.parse(/^data: (.*)$/m.exec(text)![1]!)
+  assert.ok(sale.at >= before && sale.at <= Date.now())
+  assert.deepEqual({ ...sale, at: 0 }, { type: 'sale', id: 1, agent: payer, item: 'XLM-USD', price: '0.001', at: 0 })
+})
+
+test('a refused payment does not reach the live feed', async () => {
+  coinbase = () => Response.json({ data: { amount: '123.45' } })
+  const read = async () => {
+    const reader = (await app.request('/events')).body!.getReader()
+    const text = new TextDecoder().decode((await reader.read()).value)
+    await reader.cancel()
+    return text
+  }
+  const before = await read()
+  assert.equal((await app.request('/v1/prices/ETH-USD')).status, 402)
+  assert.equal(await read(), before)
 })
