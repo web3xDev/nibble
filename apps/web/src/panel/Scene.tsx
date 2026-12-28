@@ -1,0 +1,74 @@
+import type { Sale } from '@nibble/prices'
+import { useEffect, useRef } from 'react'
+import { saleKey } from './demo.ts'
+import { Acorn, KINDS, type Kind } from '../shared/Pet.tsx'
+import { ACORNS, HangingAcorns, SeatedPet, Tree, dropAcorn, type Place } from '../shared/scenery.tsx'
+
+const SEATS: Record<Kind, Place> = {
+  squirrel: { x: 194, y: 324, scale: 1.15 },
+  hedgehog: { x: 486, y: 338, scale: 1.08 },
+  rabbit: { x: 640, y: 346, scale: 0.96 },
+}
+
+export type Seat = { address: string; resting: boolean }
+
+/**
+ * The principal is the tree and the yield its acorns. Every payment drops one
+ * into the mouth of the agent that paid. The tree itself never changes.
+ */
+export function Scene({ seats, sales }: { seats: Seat[]; sales: Sale[] }) {
+  const svg = useRef<SVGSVGElement>(null)
+  const seen = useRef<string | null>(null)
+  const queue = useRef<Kind[]>([])
+  const falling = useRef(false)
+
+  useEffect(() => {
+    const newest = sales[0]
+    if (!newest) return
+    const previous = seen.current
+    seen.current = saleKey(newest)
+    // Sales from before the page opened are in the list, but nobody eats them again.
+    if (previous === null || previous === seen.current) return
+
+    const fresh = sales.slice(0, sales.findIndex((sale) => saleKey(sale) === previous))
+    for (const sale of fresh.reverse()) {
+      const seat = seats.findIndex(({ address }) => address === sale.agent)
+      // With many payments at once a few acorns are enough.
+      if (KINDS[seat] && queue.current.length < 3) queue.current.push(KINDS[seat])
+    }
+    const next = async () => {
+      if (falling.current) return
+      falling.current = true
+      for (let kind = queue.current.shift(); kind; kind = queue.current.shift()) {
+        if (!document.hidden && svg.current) await dropAcorn(svg.current, kind, SEATS[kind], ACORNS)
+      }
+      falling.current = false
+    }
+    void next()
+  }, [sales, seats])
+
+  return (
+    <svg
+      ref={svg}
+      viewBox="0 0 800 520"
+      preserveAspectRatio="xMidYMax slice"
+      role="img"
+      aria-label="A tree full of acorns. The agents sit below it and eat the acorns that fall."
+      className="absolute inset-x-0 bottom-0 h-72 w-full overflow-visible md:left-auto md:h-full md:w-[64%]"
+    >
+      <circle cx="690" cy="170" r="190" fill="#1b5238" />
+      <circle cx="690" cy="170" r="56" fill="#ffe3a0" />
+      <path d="M-1200 520V470Q-500 470 0 400Q180 290 400 350T800 300H1200V520Z" fill="#1d5a3c" />
+      <path d="M60 520Q220 380 460 400T800 380H1200V520Z" fill="#2b7549" />
+      <Tree />
+      <HangingAcorns at={ACORNS} scale={1.25} />
+      <path d="M-1200 520V505Q-500 505 0 462Q200 420 430 452T800 440H1200V520Z" fill="#58ad5f" />
+      {seats.slice(0, KINDS.length).map(({ address, resting }, i) => (
+        <SeatedPet key={address} kind={KINDS[i]!} place={SEATS[KINDS[i]!]} resting={resting} />
+      ))}
+      <Acorn x={410} y={472} scale={1.2} />
+      <Acorn x={446} y={484} scale={1.2} />
+      <g data-sky />
+    </svg>
+  )
+}

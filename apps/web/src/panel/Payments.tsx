@@ -1,8 +1,8 @@
 import type { Sale } from '@nibble/prices'
 import { useEffect, useState } from 'react'
-import { saleKey } from '../lib/demo.ts'
-import { ago } from '../lib/format.ts'
-import { BACKDROP, Pet, type Kind } from './Pet.tsx'
+import { saleKey } from './demo.ts'
+import { ago } from './format.ts'
+import { BACKDROP, Pet, type Kind } from '../shared/Pet.tsx'
 
 const SHOWN = 6
 

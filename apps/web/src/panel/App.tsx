@@ -1,19 +1,19 @@
 import { ContractError, Vault, VaultErrorCode, createVault, testnet, type AgentRecord, type Signer } from '@nibble/core'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { AgentCard } from './components/AgentCard.tsx'
-import { AgentDialog, type AgentForm } from './components/AgentDialog.tsx'
-import { Payments } from './components/Payments.tsx'
-import { KINDS } from './components/Pet.tsx'
-import { Scene } from './components/Scene.tsx'
-import { Button, Dialog, useGlide } from './components/ui.tsx'
-import { VaultCard } from './components/VaultCard.tsx'
-import { useDemo, useSales } from './lib/demo.ts'
-import { explorer, factory, testAssets } from './lib/deployment.ts'
-import { explain } from './lib/errors.ts'
-import { money, nearLimit, requests, short, usedPercent } from './lib/format.ts'
-import { saveName, savedName } from './lib/names.ts'
-import { useVault } from './lib/vault.ts'
-import { connect, disconnect, findVaults, getTestTokens, loadFunds, rememberVault, type Funds } from './lib/wallet.ts'
+import { AgentCard } from './AgentCard.tsx'
+import { AgentDialog, type AgentForm } from './AgentDialog.tsx'
+import { Payments } from './Payments.tsx'
+import { KINDS } from '../shared/Pet.tsx'
+import { Scene } from './Scene.tsx'
+import { Button, Dialog, useGlide } from './ui.tsx'
+import { VaultCard } from './VaultCard.tsx'
+import { useDemo, useSales } from './demo.ts'
+import { explorer, factory, testAssets } from './deployment.ts'
+import { explain } from './errors.ts'
+import { money, nearLimit, requests, short, usedPercent } from './format.ts'
+import { saveName, savedName } from './names.ts'
+import { useVault } from './vault.ts'
+import { connect, disconnect, findVaults, getTestTokens, loadFunds, rememberVault, type Funds } from './wallet.ts'
 
 const DEFAULT_PRICE = '0.001'
 const REFRESH_MS = 5_000
@@ -150,7 +150,7 @@ export function App() {
         <Scene key={address} seats={agents.map(({ address, active }) => ({ address, resting: paused || !active }))} sales={ours} />
         <div className="relative mx-auto max-w-[1240px] px-4 sm:px-10">
           <div className="flex flex-wrap items-center gap-3 py-4">
-            <div className="mr-auto font-display text-[27px] font-bold">Nibble</div>
+            <a href="/" className="mr-auto font-display text-[27px] font-bold">Nibble</a>
             {mine && (
               <div className="flex rounded-xl bg-white/15 p-1 text-[15px] font-semibold">
                 {(['demo', 'mine'] as const).map((which) => (

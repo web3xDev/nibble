@@ -1,6 +1,6 @@
 import type { AgentRecord } from '@nibble/core'
-import { money, nearLimit, requests, short, usedPercent } from '../lib/format.ts'
-import { BACKDROP, Pet, type Kind } from './Pet.tsx'
+import { money, nearLimit, requests, short, usedPercent } from './format.ts'
+import { BACKDROP, Pet, type Kind } from '../shared/Pet.tsx'
 import { Button } from './ui.tsx'
 
 type Props = {

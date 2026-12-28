@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ago, money, nearLimit, parseAmount, requests, usedPercent } from '../src/lib/format.ts'
+import { ago, money, nearLimit, parseAmount, requests, usedPercent } from '../src/panel/format.ts'
 
 test('money never shows more than there is', () => {
   assert.equal(money(500_000_000_000n), '50,000.00')
