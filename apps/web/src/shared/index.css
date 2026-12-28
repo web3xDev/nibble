@@ -51,12 +51,27 @@
 @utility puffy {
   border: var(--line, 2.5px) solid var(--edge, var(--color-bark));
   box-shadow: 0 var(--depth, 4px) 0 var(--edge, var(--color-bark));
-  transition: transform 0.1s, box-shadow 0.1s, filter 0.1s;
 
+  /* The same step darker for every colour. */
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      filter: brightness(0.93);
+    }
+  }
   &:active:not(:disabled) {
     transform: translateY(var(--depth, 4px));
     box-shadow: none;
   }
+}
+
+/* A link inside a text. */
+@utility link {
+  @apply underline underline-offset-2 hover:opacity-65;
+}
+
+/* A link that gets its underline under the pointer. */
+@utility quiet-link {
+  @apply underline decoration-transparent underline-offset-4 hover:decoration-current;
 }
 
 @layer base {
@@ -73,6 +88,12 @@
   h2,
   h3 {
     @apply font-display leading-tight font-semibold;
+  }
+  /* Every button and link changes at the same pace. */
+  a,
+  button {
+    transition: 0.2s ease-out;
+    transition-property: color, background-color, border-color, text-decoration-color, box-shadow, filter, opacity, transform;
   }
   button:not(:disabled) {
     @apply cursor-pointer;

@@ -58,7 +58,7 @@ function Body({ wallet, owned, hasVault, state, funds, busy, ...on }: Props) {
       <Field id="amount" label="Amount in USDC" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} />
       <p className="flex flex-wrap justify-between gap-x-4 text-[15px] text-soft">
         <span>In your wallet: {money(funds?.balance ?? 0n)}</span>
-        <button type="button" className="font-semibold text-ink underline" onClick={() => setText(plain(state.principal))}>
+        <button type="button" className="font-semibold text-ink link" onClick={() => setText(plain(state.principal))}>
           All my principal
         </button>
       </p>

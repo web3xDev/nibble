@@ -43,7 +43,7 @@ export function Code() {
             type="button"
             aria-pressed={shown === i}
             onClick={() => setShown(i)}
-            className="flex items-center gap-2 rounded-2xl border-2 border-white/40 px-2.5 py-2.5 text-left leading-tight hover:border-white aria-pressed:border-cream aria-pressed:bg-cream aria-pressed:text-ink sm:gap-3.5 sm:px-4.5"
+            className="flex items-center gap-2 rounded-2xl border-2 border-white/40 px-2.5 py-2.5 text-left leading-tight hover:border-white hover:bg-white/10 aria-pressed:border-cream aria-pressed:bg-cream aria-pressed:text-ink sm:gap-3.5 sm:px-4.5"
           >
             {picture}
             <span>

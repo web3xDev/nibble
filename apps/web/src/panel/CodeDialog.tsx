@@ -29,7 +29,7 @@ export function CodeDialog({ vault, merchant, onClose }: Props) {
     <Dialog wide title="Connect your agent" onClose={onClose}>
       <p className="mt-2 text-soft">
         Add your agent here first, then put this in its code. Your vault is already filled in, and it buys a live price as a first test.{' '}
-        <a className="font-semibold text-ink underline" href={`${GITHUB}#use-it`} target="_blank" rel="noreferrer">How to set it up</a>
+        <a className="font-semibold text-ink link" href={`${GITHUB}#use-it`} target="_blank" rel="noreferrer">How to set it up</a>
       </p>
       <Snippet code={code} className="my-4 max-h-[50vh] rounded-2xl p-4 text-[13px]" />
       <div className="grid grid-cols-2 gap-2.5">

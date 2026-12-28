@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 
 const LOOKS = {
-  plain: 'bg-white [--edge:var(--color-sand)] hover:not-disabled:bg-cream',
-  main: 'bg-forest text-white hover:not-disabled:brightness-110',
-  stop: 'bg-white text-stop [--edge:var(--color-sand)] hover:not-disabled:bg-[#fff4f0]',
-  danger: 'bg-stop text-white hover:not-disabled:brightness-110',
+  plain: 'bg-white [--edge:var(--color-sand)]',
+  main: 'bg-forest text-white',
+  stop: 'bg-white text-stop [--edge:var(--color-sand)]',
+  danger: 'bg-stop text-white',
 }
 
 export function Button({ look = 'plain', className = '', ...props }: ComponentProps<'button'> & { look?: keyof typeof LOOKS }) {

@@ -37,7 +37,7 @@ export function Landing() {
           <nav className="flex items-center gap-x-6 py-4 text-left">
             <span className="mr-auto text-[28px]"><Logo /></span>
             {[['How it works', '#how'], ['Safety', '#safety'], ['Developers', '#developers']].map(([label, target]) => (
-              <a key={target} href={target} className="hidden py-2.5 font-semibold hover:underline sm:block">
+              <a key={target} href={target} className="hidden py-2.5 font-semibold quiet-link sm:block">
                 {label}
               </a>
             ))}
@@ -104,7 +104,7 @@ export function Landing() {
               ))}
             </ul>
             <p className="mt-3 text-[15px] text-soft">
-              See a stolen key <a href={BLOCKED_THEFT} className="font-semibold underline">fail to withdraw the savings</a> on Stellar testnet.
+              See a stolen key <a href={BLOCKED_THEFT} className="font-semibold link">fail to withdraw the savings</a> on Stellar testnet.
             </p>
           </div>
         </Band>
@@ -164,6 +164,6 @@ function Lead({ className = '', children }: { className?: string; children: Reac
 }
 
 function Action({ light, className = '', ...props }: ComponentProps<'a'> & { light?: boolean }) {
-  const look = light ? 'bg-white text-ink hover:bg-cream' : 'bg-forest text-white hover:brightness-110'
+  const look = light ? 'bg-white text-ink' : 'bg-forest text-white'
   return <a className={`puffy inline-flex min-h-13 items-center justify-center rounded-[1.15rem] px-6 text-[17px] font-semibold ${look} ${className}`} {...props} />
 }
