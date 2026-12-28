@@ -124,8 +124,8 @@ export function Landing() {
 
         <section className="pt-[clamp(3.5rem,7vw,6rem)] text-center">
           <Wide>
-            <Title>See it running</Title>
-            <p className="mt-3.5 mb-6 text-lg text-balance">Three agents, one vault, live on testnet. No wallet needed.</p>
+            <Title>Bring your own agents</Title>
+            <p className="mx-auto mt-3.5 mb-6 max-w-[36em] text-lg text-balance">Connect up to 20 to a vault. Give each one a daily limit, choose who it can pay, and stop it whenever you want.</p>
             <Action href={APP}>Open app</Action>
             <a
               href={APP}
