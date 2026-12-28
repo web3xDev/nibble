@@ -22,10 +22,10 @@ export function Footer() {
       <div className="mx-auto max-w-[1240px] px-4 pt-[clamp(3rem,5vw,4.5rem)] sm:px-10">
         <div className="grid grid-cols-2 gap-x-6 gap-y-9 sm:grid-cols-3 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
           <div className="col-span-2 sm:col-span-3 lg:col-span-1">
-            <p className="font-display text-[26px] leading-tight font-semibold text-white">
-              Budgets for AI agents
+            <p className="max-w-[11em] font-display text-[26px] leading-tight font-semibold text-white">
+              Let your agents pay their own bills
             </p>
-            <p className="mt-2 max-w-[22em]">Deposit once. Your agents pay for what they need from the yield.</p>
+            <p className="mt-2 max-w-[22em]">They spend the yield. You keep the deposit.</p>
             <p className="mt-4 inline-block rounded-full border-[1.5px] border-white/60 px-3 py-1 text-sm">Testnet beta</p>
           </div>
           {COLUMNS.map(({ title, links }) => (
