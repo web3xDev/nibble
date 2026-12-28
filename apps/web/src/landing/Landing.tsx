@@ -41,7 +41,11 @@ export function Landing() {
             <Action href={APP} className="min-h-11! px-4.5!">Open app</Action>
           </nav>
           <h1 className="mx-auto mt-[clamp(1.1rem,2vw,1.75rem)] max-w-[13em] text-[clamp(2.6rem,min(6.4vw,10svh),6rem)] leading-[1.08] font-bold text-balance">
-            Your agents nibble the yield. Never the savings.
+            Your{' '}
+            <span className="mx-[0.04em] mb-[0.12em] inline-block -rotate-[2.5deg] rounded-[0.28em] border-[0.045em] border-bark bg-white px-[0.2em] pb-[0.06em] leading-[1.05] shadow-[0_0.075em_0_var(--color-bark)]">
+              agents
+            </span>{' '}
+            nibble the yield. Never the savings.
           </h1>
           <p className="mx-auto mt-4 mb-6 max-w-[33em] text-[clamp(1.1rem,1.7vw,1.3rem)]">
             Put USDC in a vault on Stellar. It earns yield, and your AI agents pay for APIs and data with that yield only.
