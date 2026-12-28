@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 
 const LOOKS = {
-  plain: 'border-line bg-white hover:not-disabled:border-ink',
-  main: 'border-forest bg-forest text-white hover:not-disabled:brightness-110',
-  stop: 'border-line bg-white text-stop hover:not-disabled:border-stop',
-  danger: 'border-stop bg-stop text-white hover:not-disabled:brightness-110',
+  plain: 'bg-white [--edge:var(--color-sand)] hover:not-disabled:bg-cream',
+  main: 'bg-forest text-white hover:not-disabled:brightness-110',
+  stop: 'bg-white text-stop [--edge:var(--color-sand)] hover:not-disabled:bg-[#fff4f0]',
+  danger: 'bg-stop text-white hover:not-disabled:brightness-110',
 }
 
 export function Button({ look = 'plain', className = '', ...props }: ComponentProps<'button'> & { look?: keyof typeof LOOKS }) {
   return (
     <button
       type="button"
-      className={`min-h-11 rounded-xl border-[1.5px] px-4 font-semibold transition disabled:opacity-50 ${LOOKS[look]} ${className}`}
+      className={`puffy min-h-11 rounded-[0.9rem] px-4 font-semibold [--depth:3px] [--line:2px] disabled:opacity-50 ${LOOKS[look]} ${className}`}
       {...props}
     />
   )
