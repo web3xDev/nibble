@@ -36,6 +36,8 @@ export function App() {
   const address = watching === 'mine' ? mine : demo?.vault
   const { snapshot, stale, refresh } = useVault(address)
   const owned = !!signer && snapshot?.owner === signer.address
+  /** Our vault, shown until someone opens their own. */
+  const isDemo = watching === 'demo' && !owned
   const busy = notice?.kind === 'busy'
   const vault = useMemo(() => (address && signer ? new Vault(address, { signer }) : null), [address, signer])
 
@@ -175,7 +177,16 @@ export function App() {
             )}
           </div>
           <div className="flex max-w-[29rem] flex-col justify-center pt-3 pb-76 md:min-h-[430px] md:pt-6 md:pb-11">
-            <h1 className="text-xl font-medium">{owned ? 'Yield your agents can spend' : 'Yield the agents can spend'}</h1>
+            {isDemo && (
+              <div className="mb-6 flex items-center gap-4">
+                <span className="sticker px-3.5 py-0.5 font-display text-[22px] font-bold">Demo</span>
+                <p className="leading-snug">
+                  This is our vault, with test money.
+                  {!mine && <b className="block font-semibold">{signer ? 'Open your own below.' : 'Connect a wallet to open yours.'}</b>}
+                </p>
+              </div>
+            )}
+            <h1 className="text-xl font-medium">Yield {isDemo ? 'the demo' : owned ? 'your' : 'the'} agents can spend</h1>
             {snapshot ? (
               <>
                 <Spendable key={address} units={agents.reduce((sum, { credit }) => sum + credit, 0n)} price={price} />
@@ -202,7 +213,7 @@ export function App() {
             </Button>
           )}
         </Banner>
-      ) : hurried ? (
+      ) : owned && hurried ? (
         <Banner
           text={
             <>
@@ -213,7 +224,7 @@ export function App() {
             </>
           }
         >
-          {owned && <Button look="stop" onClick={() => setOpen({ type: 'stop', agent: hurried })}>Stop {nameOf(hurried.address)}</Button>}
+          <Button look="stop" onClick={() => setOpen({ type: 'stop', agent: hurried })}>Stop {nameOf(hurried.address)}</Button>
           <Button onClick={() => setDismissed([...dismissed, hurried.address])}>Looks fine</Button>
         </Banner>
       ) : null}
@@ -222,7 +233,7 @@ export function App() {
         {stale && snapshot && <p role="status" className="pt-6 font-semibold text-amber">Stellar testnet does not answer. These are the last known numbers.</p>}
         <section className="pt-10">
           <div className="mb-4 flex flex-wrap items-center gap-3">
-            <h2 className="mr-auto text-[26px]">{owned ? 'Your agents' : 'Agents'}</h2>
+            <h2 className="mr-auto text-[26px]">{isDemo ? 'Demo agents' : owned ? 'Your agents' : 'Agents'}</h2>
             {owned && (
               <>
                 <Button disabled={busy || freeBps < 100} title={freeBps < 100 ? 'The agents already share all of the yield' : undefined} onClick={() => setOpen({ type: 'add' })}>

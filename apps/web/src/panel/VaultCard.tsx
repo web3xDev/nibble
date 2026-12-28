@@ -39,7 +39,7 @@ function Body({ wallet, owned, hasVault, state, funds, busy, ...on }: Props) {
   if (!wallet) {
     return (
       <>
-        <p className="text-soft">You are watching the demo vault. Connect a wallet on Stellar testnet to open your own.</p>
+        <p className="text-soft">Connect a wallet on Stellar testnet to open your own vault.</p>
         <Button look="main" onClick={on.onConnect}>Connect wallet</Button>
       </>
     )
