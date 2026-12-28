@@ -47,6 +47,7 @@ MUTATIONS = [
     ("channel code", MERCHANT, "state.wasmHash !== CHANNEL_WASM_HASH", "false"),
     ("channel recipient", MERCHANT, "state.recipient !== this.address", "false"),
     ("channel token", MERCHANT, "state.token !== token", "false"),
+    ("second token", MERCHANT, "!alsoAccept.includes(state.token)", "true"),
     ("refund wait", MERCHANT, "state.refundWait < minRefundWait", "false"),
     ("deposit covers the signature", MERCHANT, "if (needed > session.state.deposit) {\n      await", "if (false) {\n      await"),
     ("offered total counts", MERCHANT, "offered !== undefined && offered > signed + units", "false"),

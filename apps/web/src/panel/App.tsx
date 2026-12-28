@@ -10,9 +10,9 @@ import { Scene } from './Scene.tsx'
 import { Blank, Button, Dialog, useGlide } from './ui.tsx'
 import { VaultCard } from './VaultCard.tsx'
 import { useDemo, useSales } from './demo.ts'
-import { explorer, factory, testAssets } from './deployment.ts'
+import { blend, explorer, factory, testAssets } from './deployment.ts'
 import { explain } from './errors.ts'
-import { money, nearLimit, requests, short, statusOf, usedPercent } from './format.ts'
+import { fineMoney, money, nearLimit, requests, short, statusOf, usedPercent } from './format.ts'
 import { saveName, savedName } from './names.ts'
 import { useVault } from './vault.ts'
 import { connect, disconnect, findVaults, getTestTokens, loadFunds, rememberVault, type Funds } from './wallet.ts'
@@ -210,7 +210,13 @@ export function App() {
             <div className="mt-7 max-w-[23rem] rounded-2xl bg-white px-5 py-4">
               <p className="text-[15px] text-soft">{owned ? 'Your principal' : 'Principal'}</p>
               <div className="font-display text-3xl font-semibold">{snapshot ? `${money(snapshot.state.principal)} USDC` : <Blank>50,000.00 USDC</Blank>}</div>
-              <p className="text-[15px] text-soft">Agents cannot touch this.</p>
+              <p className="text-[15px] text-soft">
+                {snapshot?.strategy === blend.strategy && (
+                  <>Lent out on <a href={explorer('contract', blend.strategy)} className="text-ink underline underline-offset-2">Blend</a>. </>
+                )}
+                Agents cannot touch this.
+                {snapshot?.strategy === testAssets.strategy && ' Its yield is simulated.'}
+              </p>
             </div>
           </div>
         </div>
@@ -370,7 +376,7 @@ function Spendable({ units, price }: { units: bigint; price: string }) {
   return (
     <>
       <div className={BIG}>
-        {money(shown)} <small className="text-[0.4em] font-semibold">USDC</small>
+        {fineMoney(shown)} <small className="text-[0.4em] font-semibold">USDC</small>
       </div>
       <p className="text-lg">
         Pays for {requests(shown, price)} requests at {price} each

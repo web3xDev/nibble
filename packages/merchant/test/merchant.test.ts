@@ -115,6 +115,14 @@ test('channels that could not pay this merchant are rejected', async () => {
   }
 })
 
+test('a second token is accepted only when the merchant lists it', async () => {
+  const other = randomContract()
+  merchant = openShop({ alsoAccept: [other] })
+  assert.equal((await pay(customer({ token: other }))).paid, true)
+  assert.equal((await pay(customer())).paid, true)
+  assert.equal((await ask(customer({ token: randomContract() }).channel)).error, 'channel_rejected')
+})
+
 test('an agent cannot sign for more than its channel holds', async () => {
   const agent = customer({ balance: 3n * UNITS })
   // One huge signature would be valid, but could never be collected.
