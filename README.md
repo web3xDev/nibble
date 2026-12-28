@@ -1,14 +1,14 @@
 # Nibble
 
-**Give your AI agents a budget that never runs down your savings.**
+**Your AI agents pay their own bills.**
 
-Nibble is payment infrastructure for AI agents on Stellar. You deposit USDC into a vault, the vault earns yield, and your agents pay for APIs and data with that yield only. The principal stays yours to withdraw.
+Nibble is payment infrastructure for AI agents on Stellar. You deposit USDC once and it earns yield. Your agents pay for APIs and data with that yield only, so their budget refills itself. The deposit stays yours to withdraw, and agents can never touch it.
 
 It runs on **Stellar testnet**. It has not been professionally audited, so do not use it with real money.
 
 ## Who it is for
 
-- **Developers who run agents.** Today an agent that pays needs a funded wallet, and a stolen key empties it. With Nibble, a stolen key cannot reach the principal. Until you stop the agent, the thief can spend its yield at merchants you approved, up to the daily limit, and take the little XLM the agent holds for fees.
+- **Developers who run agents.** Today an agent that pays needs a funded wallet. The money in it earns nothing, someone has to top it up, and a stolen key empties it. With Nibble, the budget is the yield on a deposit, and a stolen key cannot reach the deposit. Until you stop the agent, the thief can spend its yield at merchants you approved, up to the daily limit, and take the little XLM the agent holds for fees.
 - **API sellers.** Charge 0.001 USDC per request without accounts, cards or an on-chain transaction for every call.
 
 ## How it works
@@ -25,7 +25,7 @@ flowchart LR
     Channel -- "7. unspent yield" --> Vault
 ```
 
-The vault checks every spend on-chain: is there enough yield, is the daily limit respected, is the merchant approved? Payments themselves are signatures sent with the request, using Stellar's [MPP channels](https://github.com/stellar/stellar-mpp-sdk), so they need no transaction of their own.
+The deposit is the vault's principal. Each time yield leaves the vault for a channel, the contract checks: is there enough yield, is the daily limit respected, is the merchant approved? Payments themselves are signatures sent with the request, using Stellar's [MPP channels](https://github.com/stellar/stellar-mpp-sdk), so they need no transaction of their own.
 
 Yield is split between agents by weight. The platform takes 5% of the yield, never of the principal.
 
@@ -54,15 +54,15 @@ In about a minute and a half, the demo:
 
 It prints links to its transactions, so you can check them in a block explorer. **The demo's yield is simulated**: 4% a year, sped up 300 times. If testnet or its faucet is busy, run it again after a minute.
 
-## Open the panel
+## Open the app
 
 ```bash
 npm run panel
 ```
 
-This starts a demo that keeps running: a vault, three agents that buy live prices, and the website at <http://127.0.0.1:8787>, with the panel under `/app/`. Every acorn that falls from the tree is a real payment. The first start creates the accounts and takes about a minute. Their keys are kept in `.keys/live`, which git ignores, and later starts reuse them.
+This starts a demo that keeps running: a vault, three agents that buy live prices, and the website at <http://127.0.0.1:8787>, with the app under `/app/`. An acorn falls from the tree when an agent pays. Each payment is a signature that the merchant has checked, and the merchant collects them on-chain together. The first start creates the accounts and takes about a minute. Their keys are kept in `.keys/live`, which git ignores, and later starts reuse them.
 
-You can watch without a wallet. To open your own vault, connect a Stellar wallet that is set to testnet. The panel gives you test tokens, and from there you can deposit, add agents, change their limits, stop them and withdraw.
+You can watch without a wallet. To open your own vault, connect a Stellar wallet that is set to testnet. The app gives you test tokens, and from there you can deposit, add agents, change their limits, stop them and withdraw. **Get code** shows the code that connects an agent to your vault, with the addresses filled in. It buys a live price as a first test.
 
 ### Put it on a server
 
@@ -84,7 +84,7 @@ Before you start, prepare the accounts:
 - **Owner, agent and merchant** each need a funded Stellar account with some XLM for transaction fees. On testnet, [Friendbot](https://developers.stellar.org/docs/tools/lab/account) funds one for free. Give the agent only a little.
 - **Owner and merchant** also need a trustline to the vault's token, usually USDC. The agent never holds the token, so it needs none.
 
-**An agent** gets a `fetch` that pays when it has to:
+**An agent** gets a `fetch` that pays when it has to. For a vault you opened in the app, **Get code** fills this in for you:
 
 ```ts
 import { connectAgent } from '@nibble/agent'
@@ -102,6 +102,12 @@ const agent = connectAgent({
 
 const response = await agent.fetch('https://prices.example/v1/prices/BTC-USD')
 console.log(await response.json())
+```
+
+To run it, save it as `examples/agent.ts`, put `AGENT_SECRET=S...` in a file named `.env`, and start it from the root of the repository:
+
+```bash
+node --env-file=.env examples/agent.ts
 ```
 
 **A merchant** charges for a response:
@@ -162,7 +168,7 @@ Transactions to look at:
 | `contracts/demo-faucet` | Hands out worthless tokens for the demo |
 | `packages/core`, `packages/agent`, `packages/merchant` | TypeScript packages for owners, agents and sellers |
 | `services/prices` | Example merchant that sells live Coinbase prices |
-| `apps/web` | The landing page and the panel, built with React and Tailwind CSS |
+| `apps/web` | The landing page and the app, built with React and Tailwind CSS |
 | `examples` | The demos and the testnet checks |
 
 ## Tests
@@ -186,7 +192,7 @@ They include 6,000 random steps of valid, invalid and hostile calls, half of the
 
 **Unfinished**
 - The panel has been tested on testnet with a simulated wallet extension, not yet with a real one.
-- The panel opens new vaults with the simulated yield source only. For Blend, use the `core` package.
+- The app opens new vaults with the simulated yield source only. For Blend, use the `core` package.
 - The packages are not published on npm.
 
 **Limits**
