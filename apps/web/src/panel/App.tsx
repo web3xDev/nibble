@@ -182,7 +182,14 @@ export function App() {
                 <span className="sticker px-3.5 py-0.5 font-display text-[22px] font-bold">Demo</span>
                 <p className="leading-snug">
                   This is our vault, with test money.
-                  {!mine && <b className="block font-semibold">{signer ? 'Open your own below.' : 'Connect a wallet to open yours.'}</b>}
+                  {!mine &&
+                    (signer ? (
+                      <a href="#vault" className="block font-semibold underline underline-offset-2">Open your own below.</a>
+                    ) : (
+                      <button type="button" className="block font-semibold underline underline-offset-2" onClick={connectWallet}>
+                        Connect a wallet to open yours.
+                      </button>
+                    ))}
                 </p>
               </div>
             )}
