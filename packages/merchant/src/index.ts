@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto'
 import {
   CHANNEL_WASM_HASH,
   arg,
@@ -31,8 +32,8 @@ export type MerchantOptions = {
   token: string
   /** Remembers signed payments. Use `sqliteStore` so a restart loses nothing. */
   store: Store
-  /** Signs payment challenges. At least 32 characters, the same after a restart. */
-  challengeSecret: string
+  /** Signs payment challenges. At least 32 characters, the same after a restart. Derived from `secret` by default. */
+  challengeSecret?: string
   /** Where agents can ask for their channel to be closed. */
   closePath?: string
   /** Shortest accepted refund wait, in ledgers of about 5 seconds. */
@@ -100,8 +101,15 @@ export class Merchant {
   #watcher: NodeJS.Timeout | undefined
 
   constructor(options: MerchantOptions) {
-    this.#options = { closePath: '/channels/close', minRefundWait: 60, idleMs: 600_000, network: testnet, ...options }
     this.#keypair = Keypair.fromSecret(options.secret)
+    this.#options = {
+      closePath: '/channels/close',
+      minRefundWait: 60,
+      idleMs: 600_000,
+      network: testnet,
+      ...options,
+      challengeSecret: options.challengeSecret ?? deriveChallengeSecret(this.#keypair),
+    }
     this.address = this.#keypair.publicKey()
   }
 
@@ -118,6 +126,27 @@ export class Merchant {
   stop(): void {
     clearInterval(this.#watcher)
     this.#watcher = undefined
+  }
+
+  /**
+   * Turns a function that answers requests into one that is paid for every
+   * answer. It also handles requests to close a channel, and calls `start`.
+   *
+   * The answer is prepared before the payment is taken, so that an answer that
+   * fails is free. It should not change anything, as the payment can still fail.
+   */
+  sell(price: string, answer: (request: Request) => Response | Promise<Response>): (request: Request) => Promise<Response> {
+    toUnits(price)
+    void this.start().catch(logCloseFailure)
+    return async (request) => {
+      const { method, url, headers } = request
+      if (method === 'POST' && new URL(url).pathname === this.#options.closePath) return this.handleClose(request)
+      // Without a payment there is nothing to prepare: this only tells the price.
+      const prepared = headers.has('Authorization') ? await answer(request.clone()) : undefined
+      if (prepared && !prepared.ok) return prepared
+      const payment = await this.charge(request, price)
+      return payment.paid ? payment.respond(prepared ?? (await answer(request))) : payment.response
+    }
   }
 
   /** Charges `price` for a request. Prepare the response first: a failed lookup should not cost anything. */
@@ -373,6 +402,11 @@ function createPayments(options: {
       }),
     ],
   })
+}
+
+/** One-way, so a challenge says nothing about the account's secret key. */
+function deriveChallengeSecret(keypair: Keypair): string {
+  return createHmac('sha256', keypair.rawSecretKey()).update('nibble payment challenges').digest('hex')
 }
 
 /** The total an agent offers to have signed, before the signature is checked. */
