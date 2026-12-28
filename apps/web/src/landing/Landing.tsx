@@ -1,12 +1,11 @@
 import type { ComponentProps, ReactNode } from 'react'
-import { DRAWINGS, KINDS } from '../shared/Pet.tsx'
 import { Calculator } from './Calculator.tsx'
 import { Code } from './Code.tsx'
 import { Eating, Growing, Heist, Planting } from './drawings.tsx'
+import { Footer } from './Footer.tsx'
+import { APP, GITHUB } from './links.ts'
 import { Orchard } from './Orchard.tsx'
 
-const APP = '/app/'
-const GITHUB = 'https://github.com/web3xDev/nibble'
 const BLOCKED_THEFT = 'https://stellar.expert/explorer/testnet/tx/5a0d4b839f44d59a00dc63db7f850f1ad78397d996882cbfb6376d0d2a087ef8'
 
 const STEPS = [
@@ -113,30 +112,14 @@ export function Landing() {
           <Code />
         </Band>
 
-        <section className="bg-sky pt-[clamp(3.5rem,7vw,6rem)] text-center">
-          <Wide>
-            <Title>Watch three agents live on it</Title>
-            <p className="mt-3.5 mb-6 text-lg">No wallet needed. Every falling acorn in the app is a real payment on testnet.</p>
-            <Action href={APP}>Open app</Action>
-            <svg viewBox="0 0 520 170" aria-hidden="true" className="mx-auto mt-8 block h-48 max-w-full">
-              {KINDS.map((kind, i) => (
-                <g key={kind} transform={`translate(${40 + i * 158} 32)`}>
-                  {DRAWINGS[kind]}
-                </g>
-              ))}
-            </svg>
-          </Wide>
-        </section>
+        <Band className="bg-sky text-center">
+          <Title>Watch three agents live on it</Title>
+          <p className="mt-3.5 mb-6 text-lg">No wallet needed. Every falling acorn in the app is a real payment on testnet.</p>
+          <Action href={APP}>Open app</Action>
+        </Band>
       </main>
 
-      <footer className="bg-deep text-[15px] text-mist">
-        <Wide className="flex flex-wrap justify-between gap-x-8 gap-y-2 py-6">
-          <p>Runs on Stellar testnet, where the demo’s yield is simulated. Not audited, so do not use real money.</p>
-          <p>
-            <a href={GITHUB} className="underline">GitHub</a> · Apache 2.0
-          </p>
-        </Wide>
-      </footer>
+      <Footer />
     </>
   )
 }
