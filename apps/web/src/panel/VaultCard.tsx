@@ -17,7 +17,6 @@ type Props = {
   busy: boolean
   onConnect: () => void
   onGetTokens: () => void
-  onOpenVault: () => void
   onShowMine: () => void
   onDeposit: (amount: bigint) => void
   onWithdraw: (amount: bigint) => void
@@ -45,29 +44,15 @@ function Body({ wallet, owned, hasVault, state, funds, busy, ...on }: Props) {
       </>
     )
   }
-  if (!owned && hasVault) {
+  if (!owned || !state) {
     return (
       <>
         <p className="text-soft">You are watching the demo vault.</p>
-        <Button look="main" onClick={on.onShowMine}>Go to my vault</Button>
+        <Button look="main" onClick={on.onShowMine}>{hasVault ? 'Go to my vault' : 'Open your own'}</Button>
       </>
     )
   }
   const poor = !funds?.balance
-  if (!owned || !state) {
-    return (
-      <>
-        <p className="text-soft">
-          {poor ? 'First, get some worthless test tokens to try it with.' : `You have ${money(funds.balance!)} test USDC. Open a vault for it. Its yield is simulated, so you can watch it grow within minutes.`}
-        </p>
-        {poor ? (
-          <Button look="main" disabled={busy || !funds} onClick={on.onGetTokens}>Get 50,000 test USDC</Button>
-        ) : (
-          <Button look="main" disabled={busy} onClick={on.onOpenVault}>Open my vault</Button>
-        )}
-      </>
-    )
-  }
   return (
     <>
       <Field id="amount" label="Amount in USDC" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} />

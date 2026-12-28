@@ -8,6 +8,7 @@ import { Footer } from './Footer.tsx'
 import { KINDS } from '../shared/Pet.tsx'
 import { Scene } from './Scene.tsx'
 import { Blank, Button, Dialog, useGlide } from './ui.tsx'
+import { OpenVault, Steps } from './Start.tsx'
 import { VaultCard } from './VaultCard.tsx'
 import { useDemo, useSales } from './demo.ts'
 import { blend, explorer, factory, testAssets } from './deployment.ts'
@@ -19,6 +20,7 @@ import { connect, disconnect, findVaults, getTestTokens, loadFunds, rememberVaul
 
 const DEFAULT_PRICE = '0.001'
 const REFRESH_MS = 5_000
+const NOTICE_MS = 8_000
 
 type Notice = { kind: 'busy' | 'done' | 'failed'; text: string; hash?: string }
 type Open = { type: 'stop'; agent: AgentRecord } | { type: 'stopAll' } | { type: 'add' } | { type: 'code' } | { type: 'edit'; agent: AgentRecord } | null
@@ -41,6 +43,8 @@ export function App() {
   const isDemo = watching === 'demo' && !owned
   /** The demo always has one agent of each kind, so they can be drawn before the vault is read. */
   const isLoadingDemo = isDemo && !snapshot
+  /** The wallet has no vault yet. */
+  const isNew = watching === 'mine' && !mine
   const busy = notice?.kind === 'busy'
   const vault = useMemo(() => (address && signer ? new Vault(address, { signer }) : null), [address, signer])
 
@@ -48,6 +52,13 @@ export function App() {
     if (signer) setFunds(await loadFunds(signer.address))
   }, [signer])
   useEffect(() => void reloadFunds(), [reloadFunds])
+
+  // Good news goes away by itself. Problems stay until they are read.
+  useEffect(() => {
+    if (notice?.kind !== 'done') return
+    const timer = setTimeout(() => setNotice(null), NOTICE_MS)
+    return () => clearTimeout(timer)
+  }, [notice])
 
   /** Runs one action of the owner and tells how it went. */
   const act = async (text: string, done: string, action: () => Promise<{ hash: string } | void>) => {
@@ -70,10 +81,11 @@ export function App() {
     try {
       const wallet = await connect()
       if (!wallet) return
-      setSigner(wallet)
+      setNotice({ kind: 'busy', text: 'Looking for your vault.' })
       const [newest] = await findVaults(wallet.address)
+      setSigner(wallet)
       setMine(newest)
-      if (newest) setWatching('mine')
+      setWatching('mine')
       setNotice(null)
     } catch (error) {
       setNotice({ kind: 'failed', text: explain(error) })
@@ -88,10 +100,18 @@ export function App() {
     setNotice(null)
   }
 
+  const showMine = () => {
+    if (!signer) return void connectWallet()
+    setWatching('mine')
+    scrollTo({ top: 0 })
+  }
+
   const nameOf = (agent: string) =>
     demo?.agents.find((known) => known.address === agent)?.name ?? savedName(agent) ?? short(agent)
   const merchantName = (merchant: string) => (merchant === demo?.merchant.address ? demo.merchant.name : short(merchant))
 
+  const getTokens = () =>
+    act('Getting test USDC. Your wallet may ask twice.', 'You have 50,000 test USDC.', () => getTestTokens(signer!))
   const openVault = () =>
     act('Opening your vault. Confirm in your wallet.', 'Your vault is open. Now deposit some USDC.', async () => {
       const { token, strategy } = testAssets
@@ -158,21 +178,6 @@ export function App() {
         <div className="relative mx-auto max-w-[1240px] px-4 sm:px-10">
           <div className="flex flex-wrap items-center gap-3 py-4">
             <a href="/" className="mr-auto font-display text-[27px] font-bold">Nibble</a>
-            {mine && (
-              <div className="flex rounded-xl bg-white/45 p-1 text-[15px] font-semibold">
-                {(['demo', 'mine'] as const).map((which) => (
-                  <button
-                    key={which}
-                    type="button"
-                    aria-pressed={watching === which}
-                    onClick={() => setWatching(which)}
-                    className="min-h-9 rounded-lg px-3 aria-pressed:bg-white"
-                  >
-                    {which === 'demo' ? 'Demo vault' : 'My vault'}
-                  </button>
-                ))}
-              </div>
-            )}
             {signer ? (
               <Button onClick={disconnectWallet} title="Disconnect">{short(signer.address)}</Button>
             ) : (
@@ -180,34 +185,31 @@ export function App() {
             )}
           </div>
           <div className="flex max-w-[29rem] flex-col justify-center pt-3 pb-76 md:min-h-[430px] md:pt-6 md:pb-11">
-            {isDemo && (
-              <div className="mb-6 flex items-center gap-4">
-                <span className="sticker px-3.5 py-0.5 font-display text-[22px] font-bold">Demo</span>
-                <p className="leading-snug">
-                  This is our vault, with test money.
-                  {!mine &&
-                    (signer ? (
-                      <a href="#vault" className="block font-semibold underline underline-offset-2">Open your own below.</a>
-                    ) : (
-                      <button type="button" className="block font-semibold underline underline-offset-2" onClick={connectWallet}>
-                        Connect a wallet to open yours.
-                      </button>
-                    ))}
-                </p>
-              </div>
-            )}
-            <h1 className="text-xl font-medium">Yield {isDemo ? 'the demo' : owned ? 'your' : 'the'} agents can spend</h1>
-            {snapshot ? (
-              <Spendable key={address} units={agents.reduce((sum, { credit }) => sum + credit, 0n)} price={price} />
+            <div className="mb-6 flex self-start rounded-[0.9rem] bg-white/45 p-1 font-semibold">
+              <Tab active={watching === 'demo'} onClick={() => setWatching('demo')}>Demo vault</Tab>
+              <Tab active={watching === 'mine'} onClick={showMine}>
+                {!mine && <Plus />}
+                Your vault
+              </Tab>
+            </div>
+            {isNew ? (
+              <OpenVault funds={funds} busy={busy} onGetTokens={getTokens} onOpenVault={openVault} />
             ) : (
               <>
-                <div className={BIG}><Blank className="bg-white/50">100.00</Blank></div>
-                <p className="text-lg" role="status">
-                  {(failed && watching === 'demo') || stale ? 'Cannot reach the vault right now. Trying again…' : 'Reading the vault from Stellar…'}
-                </p>
+                <h1 className="text-xl font-medium">Yield {isDemo ? 'the demo' : owned ? 'your' : 'the'} agents can spend</h1>
+                {snapshot ? (
+                  <Spendable key={address} units={agents.reduce((sum, { credit }) => sum + credit, 0n)} price={price} />
+                ) : (
+                  <>
+                    <div className={BIG}><Blank className="bg-white/50">100.00</Blank></div>
+                    <p className="text-lg" role="status">
+                      {(failed && watching === 'demo') || stale ? 'Cannot reach the vault right now. Trying again…' : 'Reading the vault from Stellar…'}
+                    </p>
+                  </>
+                )}
+                <Principal snapshot={snapshot} owned={owned} />
               </>
             )}
-            <Principal snapshot={snapshot} owned={owned} />
           </div>
         </div>
       </header>
@@ -237,11 +239,11 @@ export function App() {
       ) : null}
 
       {/* Until the vault is there, the footer waits below the screen instead of jumping down. */}
-      <main className={`mx-auto max-w-[1240px] px-4 pb-14 sm:px-10 ${snapshot ? '' : 'min-h-svh'}`}>
+      <main className={`mx-auto max-w-[1240px] px-4 pb-14 sm:px-10 ${snapshot || isNew ? '' : 'min-h-svh'}`}>
         {stale && snapshot && <p role="status" className="pt-6 font-semibold text-amber">Stellar testnet does not answer. These are the last known numbers.</p>}
         <section className="pt-10">
           <div className="mb-4 flex flex-wrap items-center gap-3">
-            <h2 className="mr-auto text-[26px]">{isDemo ? 'Demo agents' : owned ? 'Your agents' : 'Agents'}</h2>
+            <h2 className="mr-auto text-[26px]">{isNew ? 'How to start' : isDemo ? 'Demo agents' : owned ? 'Your agents' : 'Agents'}</h2>
             {owned && (
               <>
                 {demo && <Button onClick={() => setOpen({ type: 'code' })}>Get code</Button>}
@@ -252,7 +254,9 @@ export function App() {
               </>
             )}
           </div>
-          {isLoadingDemo ? (
+          {isNew ? (
+            <Steps current={funds?.balance ? 1 : 0} />
+          ) : isLoadingDemo ? (
             <div className="grid gap-4 lg:grid-cols-3">
               {KINDS.map((kind, i) => (
                 <AgentCard key={kind} agent={null} name={demo?.agents[i]?.name} kind={kind} price={price} merchantName={merchantName} status="awake" controls={null} />
@@ -283,45 +287,52 @@ export function App() {
                 />
               ))}
             </div>
+          ) : owned ? (
+            <Steps current={snapshot?.state.principal ? 3 : 2}>
+              {snapshot?.state.principal ? (
+                <Button look="main" disabled={busy} onClick={() => setOpen({ type: 'add' })}>Add agent</Button>
+              ) : (
+                <Button look="main" onClick={chooseAmount}>Choose an amount</Button>
+              )}
+            </Steps>
           ) : (
-            <p className="rounded-3xl border-[1.5px] border-line p-6 text-soft">
-              {!snapshot ? 'Loading…' : owned ? 'No agents yet. Add one and it can start paying with the yield.' : 'This vault has no agents.'}
-            </p>
+            <p className="rounded-3xl border-[1.5px] border-line p-6 text-soft">{snapshot ? 'This vault has no agents.' : 'Loading…'}</p>
           )}
         </section>
 
-        <div className="grid gap-9 pt-10 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
-          <Payments
-            sales={ours}
-            hasAgents={isLoadingDemo || agents.length > 0}
-            connected={connected}
-            merchant={demo?.merchant.name ?? 'the merchant'}
-            describe={(agent) => ({ name: nameOf(agent), kind: kindOf(agent) })}
-          />
-          {(snapshot || !signer) && (
-            <VaultCard
-              wallet={signer?.address ?? null}
-              owned={owned}
-              hasVault={!!mine}
-              state={snapshot?.state ?? null}
-              funds={funds}
-              busy={busy}
-              onConnect={connectWallet}
-              onGetTokens={() => act('Getting test USDC. Your wallet may ask twice.', 'You have 50,000 test USDC.', () => getTestTokens(signer!))}
-              onOpenVault={openVault}
-              onShowMine={() => setWatching('mine')}
-              onDeposit={(amount) => act('Depositing. Confirm in your wallet.', `Deposited ${money(amount)} USDC.`, () => vault!.deposit(amount))}
-              onWithdraw={(amount) => act('Withdrawing. Confirm in your wallet.', `Withdrew ${money(amount)} USDC.`, () => vault!.withdraw(amount))}
-              onClaim={() => act('Sending the yield. Confirm in your wallet.', 'The yield is in your wallet.', () => vault!.claimUnallocated(snapshot!.state.unallocated))}
+        {!isNew && (
+          <div className="grid gap-9 pt-10 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
+            <Payments
+              sales={ours}
+              hasAgents={isLoadingDemo || agents.length > 0}
+              connected={connected}
+              merchant={demo?.merchant.name ?? 'the merchant'}
+              describe={(agent) => ({ name: nameOf(agent), kind: kindOf(agent) })}
             />
-          )}
-        </div>
+            {(snapshot || !signer) && (
+              <VaultCard
+                wallet={signer?.address ?? null}
+                owned={owned}
+                hasVault={!!mine}
+                state={snapshot?.state ?? null}
+                funds={funds}
+                busy={busy}
+                onConnect={connectWallet}
+                onGetTokens={getTokens}
+                onShowMine={showMine}
+                onDeposit={(amount) => act('Depositing. Confirm in your wallet.', `Deposited ${money(amount)} USDC.`, () => vault!.deposit(amount))}
+                onWithdraw={(amount) => act('Withdrawing. Confirm in your wallet.', `Withdrew ${money(amount)} USDC.`, () => vault!.withdraw(amount))}
+                onClaim={() => act('Sending the yield. Confirm in your wallet.', 'The yield is in your wallet.', () => vault!.claimUnallocated(snapshot!.state.unallocated))}
+              />
+            )}
+          </div>
+        )}
       </main>
 
       <Footer vault={address && explorer('contract', address)} />
 
       {notice && (
-        <div role="status" className={`fixed inset-x-4 bottom-4 z-10 mx-auto flex max-w-xl flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl px-5 py-3 text-white shadow-lg ${notice.kind === 'failed' ? 'bg-stop' : 'bg-forest'}`}>
+        <div role="status" className={`fixed inset-x-4 top-3 z-10 mx-auto flex max-w-lg flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl px-5 py-3 text-white shadow-lg ${notice.kind === 'failed' ? 'bg-stop' : 'bg-forest'}`}>
           <p className="min-w-0 flex-1">{notice.text}</p>
           {notice.hash && <a className="underline" href={explorer('tx', notice.hash)} target="_blank" rel="noreferrer">See transaction</a>}
           {!busy && <button type="button" className="min-h-11 font-semibold" onClick={() => setNotice(null)}>Close</button>}
@@ -358,6 +369,26 @@ export function App() {
     </>
   )
 }
+
+function chooseAmount() {
+  const field = document.getElementById('amount')
+  field?.scrollIntoView({ block: 'center' })
+  field?.focus({ preventScroll: true })
+}
+
+function Tab({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" aria-pressed={active} onClick={onClick} className="flex min-h-10 items-center gap-1.5 rounded-[0.7rem] px-4 aria-pressed:bg-white">
+      {children}
+    </button>
+  )
+}
+
+const Plus = () => (
+  <svg viewBox="0 0 16 16" className="size-4" aria-hidden="true">
+    <path d="M8 2v12M2 8h12" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+  </svg>
+)
 
 const BIG = 'mt-1 font-display text-[clamp(3.4rem,8vw,5.25rem)] leading-tight font-bold whitespace-nowrap'
 
