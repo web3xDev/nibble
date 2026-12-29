@@ -43,7 +43,7 @@ export function Landing() {
             ))}
             <Action href={APP} className="min-h-11! px-4.5!">Open app</Action>
           </nav>
-          <h1 className="mx-auto mt-[0.78em] max-w-[13em] text-[clamp(2.6rem,min(6.4vw,10svh),6rem)] leading-[1.08] font-bold text-balance">
+          <h1 className="mx-auto mt-[0.45em] max-w-[13em] text-[clamp(2.6rem,min(6.4vw,10svh),6rem)] leading-[1.08] font-bold text-balance">
             Your{' '}
             <Agents />{' '}
             pay their own bills.

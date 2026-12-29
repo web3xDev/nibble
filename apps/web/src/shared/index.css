@@ -23,7 +23,7 @@
   --animate-rise: rise 0.25s ease-out;
   --animate-slide: slide 1.3s ease-in-out infinite;
 
-  --animate-blink: blink 4.6s linear var(--blink-delay, 0s) infinite;
+  --animate-blink: blink 4.6s linear infinite;
 
   @keyframes blink {
     0%, 94%, 100% {
