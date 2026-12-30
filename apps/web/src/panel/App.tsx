@@ -18,6 +18,7 @@ import { blend, explorer, factory, testAssets } from './deployment.ts'
 import { explain } from './errors.ts'
 import { fineMoney, money, nearLimit, requests, short, statusOf, usedPercent } from './format.ts'
 import { saveName, savedName } from './names.ts'
+import { invitedAgent, forgetInvitation } from './invitation.ts'
 import { useVault, type Snapshot } from './vault.ts'
 import { connect, disconnect, findVault, getTestTokens, loadFunds, reconnect, rememberVault, wasConnected, type Funds } from './wallet.ts'
 
@@ -63,6 +64,8 @@ export function App() {
   const [open, setOpen] = useState<Open>(null)
   const [dismissed, setDismissed] = useState<string[]>([])
   const [showAll, setShowAll] = useState(false)
+  /** An agent that asks to be added, from the link it gave its owner. */
+  const [invited, setInvited] = useState(invitedAgent)
   const agentList = useRef<HTMLElement>(null)
 
   const address = watching === 'mine' ? mine : demo?.vault
@@ -141,6 +144,16 @@ export function App() {
     setWatching('demo')
     setNotice(null)
   }
+
+  const isAdded = !!invited && !!snapshot?.agents.some((agent) => agent.address === invited.address)
+  const canAdd = owned && !!snapshot.state.principal
+  // Everything is ready for the agent that asked, so only the owner's yes is missing.
+  useEffect(() => {
+    if (isAdded) {
+      forgetInvitation()
+      setInvited(null)
+    } else if (invited && canAdd) setOpen({ type: 'add' })
+  }, [invited, isAdded, canAdd])
 
   const showMine = () => {
     if (!signer && !returning) return void connectWallet()
@@ -224,6 +237,22 @@ export function App() {
 
   return (
     <>
+      {invited && !isAdded && (
+        <Banner
+          text={
+            <>
+              <b className="font-semibold">{invited.name || 'Your agent'} asks for a budget.</b>{' '}
+              {!signer ? 'Connect your wallet to approve it.' : isNew ? 'Open a vault first.' : owned && !canAdd ? 'Deposit first, so that there is yield to spend.' : 'It can spend only yield, up to the limit you set.'}
+            </>
+          }
+        >
+          {!signer ? (
+            <Button look="main" working={running === 'connect' && 'Connecting…'} onClick={connectWallet}>Connect wallet</Button>
+          ) : canAdd ? (
+            <Button look="main" disabled={busy || freeBps < 100} working={running === 'add' && 'Adding…'} onClick={() => setOpen({ type: 'add' })}>Set its budget</Button>
+          ) : null}
+        </Banner>
+      )}
       <header className="relative overflow-hidden bg-linear-to-b from-sky from-25% to-peach to-85%">
         {/* Rejoins the scene when another vault is shown, so its sales start afresh. */}
         <Scene key={address} seats={isLoadingDemo ? KINDS.map((kind) => ({ address: kind, asleep: false })) : agents.map((agent) => ({ address: agent.address, asleep: status(agent) !== 'awake' }))} sales={ours} />
@@ -409,7 +438,7 @@ export function App() {
                 name: savedName(open.agent.address) ?? '',
                 onRemove: () => act({ id: `${open.agent.address} remove`, task: `Remove ${nameOf(open.agent.address)}`, done: 'Removed. Its unspent yield is yours', failed: 'Not removed' }, () => vault!.removeAgent(open.agent.address)),
               }
-            : {})}
+            : { invited: invited ?? undefined })}
           freeBps={freeBps}
           suggestedMerchant={demo?.merchant.address}
           onSave={(form) => saveAgent(form, open.type === 'add')}
