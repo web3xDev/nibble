@@ -23,6 +23,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build -w @nibble/web
+      - run: npm run build -w nibble-agents && node packages/nibble-agents/dist/cli.js help
 
   contracts:
     name: Contracts
