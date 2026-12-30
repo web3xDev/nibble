@@ -4,14 +4,13 @@ import { AlbedoModule } from '@creit.tech/stellar-wallets-kit/modules/albedo'
 import { LobstrModule } from '@creit.tech/stellar-wallets-kit/modules/lobstr'
 import { VARIAL_ID, VarialModule } from '@creit.tech/stellar-wallets-kit/modules/varial'
 import { xBullModule } from '@creit.tech/stellar-wallets-kit/modules/xbull'
-import { arg, read, send, testnet, type Signer } from '@nibble/core'
-import { Asset, Keypair, Operation, TransactionBuilder, nativeToScVal, rpc, scValToNative } from '@stellar/stellar-sdk'
+import { arg, read, recentEvents, send, testnet, type Signer } from '@nibble/core'
+import { Asset, Keypair, Operation, TransactionBuilder, rpc, scValToNative } from '@stellar/stellar-sdk'
 import { factory, testAssets } from './deployment.ts'
 
 /** The faucet hands out at most this much at a time. */
 export const FAUCET_AMOUNT = 500_000_000_000n
 
-const LEDGERS_PER_DAY = 17_280
 const server = new rpc.Server(testnet.rpcUrl)
 
 StellarWalletsKit.init({
@@ -125,22 +124,10 @@ export function rememberVault(owner: string, vault: string): void {
 /** The owner's newest vault: one opened in this browser, or else one created in the last days. */
 export async function findVault(owner: string): Promise<string | undefined> {
   const known = JSON.parse(localStorage.getItem(storageKey(owner)) ?? '[]') as string[]
-  return known[0] ?? (await recentVaults(owner).catch(() => []))[0]
+  return known[0] ?? (await createdVaults(owner).catch(() => []))[0]
 }
 
-/** Public RPC servers keep events for about a week. */
-async function recentVaults(owner: string): Promise<string[]> {
-  const topics = [[nativeToScVal('vault_created', { type: 'symbol' }).toXDR('base64'), arg.address(owner).toXDR('base64')]]
-  const filters: rpc.Api.EventFilter[] = [{ type: 'contract', contractIds: [factory], topics }]
-  const { sequence } = await server.getLatestLedger()
-  const { oldestLedger } = await server.getHealth()
-  const found: string[] = []
-  let page = await server.getEvents({ startLedger: Math.max(oldestLedger + 100, sequence - 7 * LEDGERS_PER_DAY), filters })
-  for (let i = 0; i < 30; i++) {
-    for (const event of page.events) found.unshift((scValToNative(event.value) as { vault: string }).vault)
-    // A page covers a limited range of ledgers, so an empty one is not the end.
-    if (!page.cursor || Number(BigInt(page.cursor.split('-')[0]!) >> 32n) >= sequence) break
-    page = await server.getEvents({ cursor: page.cursor, filters })
-  }
-  return found
+async function createdVaults(owner: string): Promise<string[]> {
+  const events = await recentEvents(testnet, 'vault_created', arg.address(owner), factory)
+  return events.map(({ value }) => (scValToNative(value) as { vault: string }).vault)
 }

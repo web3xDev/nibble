@@ -63,6 +63,13 @@ function accountEntry(key: string): string | undefined {
   return (xdr.LedgerEntryData as any).fromJson(entry).toXDR('base64')
 }
 
+function instanceEntry(key: string, contract: string, wasm: string, storage: unknown[]) {
+  const val = { contract_instance: { executable: { wasm }, storage } }
+  const data = { contract_data: { ext: 'v0', contract, key: 'ledger_key_contract_instance', durability: 'persistent', val } }
+  const entry = (xdr.LedgerEntryData as any).fromJson(data).toXDR('base64')
+  return { key, xdr: entry, lastModifiedLedgerSeq: 1, liveUntilLedgerSeq: 100_000 }
+}
+
 /** Fails the simulated call the way a contract does. */
 export function contractError(code: number): Error {
   return new Error(`HostError: Error(Contract, #${code})`)
@@ -73,6 +80,9 @@ export class FakeChain {
   readonly channels = new Map<string, FakeChannel>()
   /** Other contracts, for example a vault. */
   readonly contracts = new Map<string, FakeContract>()
+  /** The code of those contracts, by address. */
+  readonly code = new Map<string, string>()
+  readonly events: { contract: string; topics: xdr.ScVal[]; value: xdr.ScVal }[] = []
   /** Every call that was sent as a transaction. */
   readonly sent: Call[] = []
   online = true
@@ -119,6 +129,8 @@ export class FakeChain {
       const [headerXdr, metadataXdr] = [324, 412].map((size) => Buffer.alloc(size).toString('base64'))
       return { id: '0', sequence: LEDGER, protocolVersion: 30, closeTime: '1', headerXdr, metadataXdr }
     }
+    if (method === 'getHealth') return { status: 'healthy', latestLedger: LEDGER, oldestLedger: 1, ledgerRetentionWindow: LEDGER }
+    if (method === 'getEvents') return this.#eventsFor(params)
     if (method === 'getLedgerEntries') return { latestLedger: LEDGER, entries: params.keys.flatMap((key: string) => this.#entry(key)) }
     if (method === 'simulateTransaction') {
       const footprint = { transactionData: new SorobanDataBuilder().build().toXDR('base64') }
@@ -214,10 +226,38 @@ export class FakeChain {
     return [...this.channels].find(([, value]) => value === channel)![0]
   }
 
+  /** One event per page, like a server whose events are far apart. */
+  #eventsFor({ filters, startLedger, pagination }: any) {
+    const [{ topics, contractIds }] = filters
+    const matching = this.events
+      .map((event) => ({ ...event, topics: event.topics.map((topic) => topic.toXDR('base64')) }))
+      .filter((event) => JSON.stringify(event.topics) === JSON.stringify(topics[0]) && (!contractIds || contractIds.includes(event.contract)))
+    const at = pagination?.cursor ? Number(pagination.cursor.split('-')[1]) : 0
+    if (at === 0 && !(startLedger >= 1)) throw new Error('A first page needs a start')
+    const events = matching.slice(at, at + 1).map((event) => ({
+      type: 'contract',
+      ledger: LEDGER,
+      ledgerClosedAt: '1',
+      contractId: event.contract,
+      id: String(at),
+      inSuccessfulContractCall: true,
+      operationIndex: 0,
+      transactionIndex: 0,
+      txHash: '',
+      topic: event.topics,
+      value: event.value.toXDR('base64'),
+    }))
+    const ledger = at + 1 >= matching.length ? LEDGER : 1
+    return { events, cursor: `${BigInt(ledger) << 32n}-${at + 1}`, latestLedger: LEDGER, oldestLedger: 1, latestLedgerCloseTime: '1', oldestLedgerCloseTime: '1' }
+  }
+
   #entry(key: string): unknown[] {
     const account = accountEntry(key)
     if (account) return [{ key, xdr: account, lastModifiedLedgerSeq: 1 }]
-    const found = [...this.channels].find(([address]) => new Contract(address).getFootprint().toXDR('base64') === key)
+    const isAsked = ([address]: [string, unknown]) => new Contract(address).getFootprint().toXDR('base64') === key
+    const other = [...this.code].find(isAsked)
+    if (other) return [instanceEntry(key, other[0], other[1], [])]
+    const found = [...this.channels].find(isAsked)
     if (!found) return []
     const [address, channel] = found
     const values: [string, xdr.ScVal][] = [
@@ -230,16 +270,6 @@ export class FakeChain {
     ]
     if (channel.closesAt !== undefined) values.push(['CloseEffectiveAtLedger', nativeToScVal(channel.closesAt, { type: 'u32' })])
     const storage = values.map(([name, val]) => ({ key: { vec: [{ symbol: name }] }, val: JSON.parse(JSON.stringify(val)) }))
-    const data = {
-      contract_data: {
-        ext: 'v0',
-        contract: address,
-        key: 'ledger_key_contract_instance',
-        durability: 'persistent',
-        val: { contract_instance: { executable: { wasm: channel.wasmHash }, storage } },
-      },
-    }
-    const entry = (xdr.LedgerEntryData as any).fromJson(data).toXDR('base64')
-    return [{ key, xdr: entry, lastModifiedLedgerSeq: 1, liveUntilLedgerSeq: 100_000 }]
+    return [instanceEntry(key, address, channel.wasmHash, storage)]
   }
 }
