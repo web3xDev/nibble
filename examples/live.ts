@@ -78,6 +78,11 @@ app.get('/demo', (c) =>
 )
 app.get('/app', (c) => c.redirect('/app/'))
 // The site comes first, so `/` is the landing page. Everything else goes to the price service.
+// Agents read this file, so it has to arrive as text.
+app.use('/skill.md', async (c, next) => {
+  await next()
+  c.header('Content-Type', 'text/markdown; charset=utf-8')
+})
 if (existsSync(site)) app.use(serveStatic({ root: site }))
 app.route('/', priceService)
 await merchant.start()

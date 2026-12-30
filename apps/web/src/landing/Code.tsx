@@ -1,19 +1,30 @@
 import { useState } from 'react'
 import { Acorn, Pet } from '../shared/Pet.tsx'
+import { Sentence } from '../shared/Sentence.tsx'
 import { Snippet } from '../shared/Snippet.tsx'
 import { Stall } from '../shared/Stall.tsx'
+import { GITHUB } from '../shared/links.ts'
+
+const SELL = `const merchant = new Merchant({
+  secret, token, store,
+})
+
+// Every answer costs 0.001 USDC
+const api = merchant.sell('0.001', answer)`
 
 const EXAMPLES = [
   {
     name: 'Your agent pays',
     picture: <Pet kind="rabbit" blinking className="h-19 sm:h-24" />,
     hop: 'animate-throw',
-    code: `const agent = connectAgent({
-  vault, secret, maxPrice, merchants,
-})
-
-// Like fetch, but it pays when it has to
-const response = await agent.fetch(url)`,
+    how: (
+      <div className="p-4 pb-6 sm:p-6">
+        <Sentence className="text-[17px] sm:text-xl" />
+        <p className="mt-5 text-[15px] text-soft">
+          Building your own agent? <a href={`${GITHUB}#in-your-own-code`} className="font-semibold text-ink link">Use the SDK</a>
+        </p>
+      </div>
+    ),
   },
   {
     name: 'Your API gets paid',
@@ -23,12 +34,7 @@ const response = await agent.fetch(url)`,
       </svg>
     ),
     hop: 'animate-catch',
-    code: `const merchant = new Merchant({
-  secret, token, store,
-})
-
-// Every answer costs 0.001 USDC
-const api = merchant.sell('0.001', answer)`,
+    how: <Snippet code={SELL} className="px-4 py-5 text-[12.5px] sm:px-6 sm:text-base" />,
   },
 ]
 
@@ -59,7 +65,7 @@ export function Code() {
             </button>
           ))}
         </div>
-        <Snippet code={EXAMPLES[shown]!.code} className="px-4 py-5 text-[12.5px] sm:px-6 sm:text-base" />
+        {EXAMPLES[shown]!.how}
       </div>
     </div>
   )
