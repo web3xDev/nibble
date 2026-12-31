@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { version } from '../../../../packages/nibble-agents/package.json'
 import { CopyLine } from '../shared/CopyLine.tsx'
 import { Acorn, Pet } from '../shared/Pet.tsx'
@@ -57,6 +57,13 @@ const EXAMPLES = [
 
 export function Code() {
   const [shown, setShown] = useState(0)
+  const [height, setHeight] = useState<number>()
+  // A height in pixels, unlike an automatic one, can change smoothly.
+  const measure = useCallback((panel: HTMLDivElement) => {
+    const observer = new ResizeObserver(() => setHeight(panel.offsetHeight))
+    observer.observe(panel)
+    return () => observer.disconnect()
+  }, [])
   return (
     <div>
       {/* The key starts the acorn and the hop again together. */}
@@ -82,7 +89,9 @@ export function Code() {
             </button>
           ))}
         </div>
-        {EXAMPLES[shown]!.how}
+        <div style={{ height }} className="overflow-hidden transition-[height] duration-400 ease-in-out">
+          <div ref={measure}>{EXAMPLES[shown]!.how}</div>
+        </div>
       </div>
     </div>
   )
