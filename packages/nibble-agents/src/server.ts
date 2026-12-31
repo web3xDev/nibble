@@ -23,7 +23,7 @@ export function createServer(wallet: Wallet): McpServer {
     {
       title: 'Fetch and pay',
       description:
-        'Requests a URL like fetch does. When the site asks for a payment, pays it from your budget. The first payment to a site takes about 20 seconds, later ones are fast.',
+        'Requests a URL like fetch does. When the site asks for a payment, pays it from your budget. The first payment to a site can take up to 20 seconds, later ones are fast.',
       inputSchema: fetchInput,
       annotations: { openWorldHint: true },
     },

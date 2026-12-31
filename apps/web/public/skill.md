@@ -12,7 +12,7 @@ You need Node.js 22.18 or newer. If you have no command line, add `npx -y nibble
 ## Set it up
 
 1. Run `npx -y nibble-agents status`. The first time, it makes an account for you. The output shows your `address`.
-2. If `budget` is null, send your owner this link and ask them to approve it. Put in the site you read this file from, your address, and a short name for yourself:
+2. If `budget` is null, send your owner this link and ask them to approve it. Put in the address of the site you read this file from, your own address, and a short name for yourself:
 
    `https://<this site>/app/?agent=<address>&name=<name>`
 
@@ -26,8 +26,8 @@ If your owner uses Claude Code, offer to save this file as `~/.claude/skills/nib
 
 ## Use it
 
-- `npx -y nibble-agents fetch <url>` requests a URL and pays if the site asks for it. Use `-X`, `-H` and `-d` as in curl. The first payment to a site takes about 20 seconds.
-- `npx -y nibble-agents status` shows what you can spend in `budget.available`, and in `next` what to do when something is missing.
+- `npx -y nibble-agents fetch <url>` requests a URL and pays if the site asks for it. Use `-X`, `-H` and `-d` as in curl. The first payment to a site can take up to 20 seconds.
+- `npx -y nibble-agents status` shows what you can spend in `budget.available`, and in `next` what to do when something is missing. The first payment to a site sets aside up to 0.1 USDC for later ones, so `leftToday` drops by more than the price. What is set aside is not spent and still counts in `available`.
 
 ## Rules
 
