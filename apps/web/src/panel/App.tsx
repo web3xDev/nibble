@@ -394,7 +394,7 @@ export function App() {
                           onStop: () => setOpen({ type: 'stop', agent }),
                           onStart: () => act({ id: `${agent.address} start`, task: `Start ${nameOf(agent.address)}`, done: `${nameOf(agent.address)} can spend again`, failed: 'Not started' }, () => vault!.updateAgent(agent.address, { ...agent, active: true })),
                           onEdit: () => setOpen({ type: 'edit', agent }),
-                          onConnect: demo ? () => setOpen({ type: 'connect', agent }) : undefined,
+                          onConnect: () => setOpen({ type: 'connect', agent }),
                           onCollect: () => collect(agent),
                         }
                       : null
@@ -462,7 +462,7 @@ export function App() {
           No agent can take yield until you start them again. Small amounts already set aside with a merchant can still be spent. You can still withdraw your money.
         </Confirm>
       )}
-      {open?.type === 'connect' && address && demo && <ConnectDialog name={nameOf(open.agent.address)} vault={address} merchant={demo.merchant} onClose={() => setOpen(null)} />}
+      {open?.type === 'connect' && address && <ConnectDialog name={nameOf(open.agent.address)} vault={address} onClose={() => setOpen(null)} />}
       {open?.type === 'key' && <KeyDialog name={nameOf(open.address)} secret={open.secret} onClose={() => setOpen(null)} />}
       {(open?.type === 'add' || open?.type === 'edit') && (
         <AgentDialog
