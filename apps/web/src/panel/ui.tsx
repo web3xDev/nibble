@@ -66,6 +66,14 @@ export function Field({ label, hint, ...props }: ComponentProps<'input'> & { lab
   )
 }
 
+export function Tab({ active, className = '', onClick, children }: { active: boolean; className?: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" aria-pressed={active} onClick={onClick} className={`flex min-h-10 items-center gap-1.5 rounded-[0.7rem] px-4 hover:bg-white/50 aria-pressed:bg-white ${className}`}>
+      {children}
+    </button>
+  )
+}
+
 export function Dialog({ title, wide, onClose, children }: { title: string; wide?: boolean; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => ref.current?.showModal(), [])
