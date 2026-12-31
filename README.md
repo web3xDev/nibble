@@ -89,12 +89,12 @@ No code needed. Give this sentence to an agent that can run commands, such as Cl
 
 > Read https://…/skill.md and set up Nibble for me.
 
-[The file](apps/web/public/skill.md) tells the agent how to use the [`nibble-agents`](packages/nibble-agents) package. It makes its own account and sends you a link. You open the link, connect your wallet and approve its budget. The agent then finds your vault by itself. Its secret key never leaves its computer. `npx -y https://github.com/web3xDev/nibble/releases/download/v0.1.0/nibble-agents-0.1.0.tgz mcp` offers the same as MCP tools.
+[The file](apps/web/public/skill.md) tells the agent how to use the [`nibble-agents`](packages/nibble-agents) package. It makes its own account and sends you a link. You open the link, connect your wallet and approve its budget. The agent then finds your vault by itself. Its secret key never leaves its computer. `npx -y https://clever-enjoyment-production-1b29dbdc.up.railway.app/nibble-agents-0.1.0.tgz mcp` offers the same as MCP tools.
 
 ### In your own code
 
 ```bash
-npm install https://github.com/web3xDev/nibble/releases/download/v0.1.0/nibble-agents-0.1.0.tgz
+npm install https://clever-enjoyment-production-1b29dbdc.up.railway.app/nibble-agents-0.1.0.tgz
 ```
 
 Before you start, prepare the accounts:
@@ -184,7 +184,7 @@ Transactions to look at:
 | `contracts/blend-strategy`, `contracts/sim-strategy` | Earn yield in a Blend pool, or simulate it |
 | `contracts/demo-faucet` | Hands out worthless tokens for the demo |
 | `packages/core`, `packages/agent`, `packages/merchant` | TypeScript packages for owners, agents and sellers |
-| `packages/nibble-agents` | The [published package](https://github.com/web3xDev/nibble/releases): the three packages above in one, the command for agents and the MCP server |
+| `packages/nibble-agents` | What agents and developers install: the three packages above in one, the command for agents and the MCP server |
 | `services/prices` | Example merchant that sells live Coinbase prices |
 | `apps/web` | The landing page and the app, built with React and Tailwind CSS |
 | `examples` | The demos and the testnet checks |
@@ -212,7 +212,7 @@ They include 6,000 random steps of valid, invalid and hostile calls, half of the
 **Unfinished**
 - With a real wallet, the app has been tried by hand on testnet with Varial: opening a vault, depositing and adding an agent. The other wallets it offers have not been tried.
 - The app opens new vaults with the simulated yield source only. For Blend, use the `core` package.
-- `nibble-agents` is published as a GitHub release, not on npm yet.
+- `nibble-agents` is not on npm yet. The website serves it, built from this repository.
 
 **Limits**
 - Nibble protects the principal from agents, not from losses in the yield source or bugs in a contract. After a loss, the owner withdraws a proportional share.
