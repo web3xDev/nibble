@@ -405,12 +405,14 @@ test('selling an answer asks for the money first and gives one answer per paymen
 })
 
 test('selling does not hand out the answer for a bad payment', async () => {
-  const handle = merchant.sell(PRICE, () => Response.json({ secret: 42 }))
+  // Long enough that no random ID in the refusal can contain it.
+  const answer = 'only for those who pay'
+  const handle = merchant.sell(PRICE, () => Response.json({ answer }))
   const agent = customer()
   const thief = { ...agent, client: wallet(Keypair.random(), agent.channel) }
   const response = await buy(handle, thief)
   assert.equal(response.status, 402)
-  assert.doesNotMatch(await response.text(), /42/)
+  assert.ok(!(await response.text()).includes(answer))
   assert.equal(await signedTotal(agent.channel), undefined)
   merchant.stop()
 })
