@@ -32,7 +32,7 @@ const STEPS = [
   ['Get test USDC', 'Free test money to try it with.'],
   ['Open your vault', 'It belongs to your wallet. Only you can withdraw from it.'],
   ['Deposit', 'Your USDC starts to earn yield right away.'],
-  ['Add an agent', 'Give it a share of the yield and a daily limit.'],
+  ['Add an agent', 'Give it a name and a daily limit.'],
 ] as const
 
 /** The way to a first agent. `current` counts from zero, and `children` is the button for that step. */

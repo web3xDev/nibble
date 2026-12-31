@@ -1,5 +1,5 @@
 import type { AgentRecord } from '@nibble/core'
-import { fineMoney, money, nearLimit, requests, short, usedPercent, type Status } from './format.ts'
+import { fineMoney, money, nearLimit, requests, usedPercent, type Status } from './format.ts'
 import { BACKDROP, Pet, type Kind } from '../shared/Pet.tsx'
 import { Blank, Button } from './ui.tsx'
 
@@ -13,7 +13,7 @@ type Props = {
   merchantName: (address: string) => string
   status: Status
   /** Only the owner gets buttons. */
-  controls: { busy: boolean; allStopped: boolean; doing?: string; onStop: () => void; onStart: () => void; onEdit: () => void; onCollect: () => void } | null
+  controls: { busy: boolean; allStopped: boolean; doing?: string; onStop: () => void; onStart: () => void; onEdit: () => void; onConnect?: () => void; onCollect: () => void } | null
 }
 
 export function AgentCard({ agent, name, kind, price, merchantName, status, controls }: Props) {
@@ -57,20 +57,21 @@ export function AgentCard({ agent, name, kind, price, merchantName, status, cont
                 Collect leftovers
               </Button>
             )}
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2 *:flex-auto *:px-2.5!">
               {/* While all agents are stopped, they start together from the banner. */}
               {controls.allStopped ? null : agent.active ? (
-                <Button look="stop" className="flex-1" disabled={controls.busy} working={controls.doing === 'stop' && 'Stopping…'} onClick={controls.onStop}>
-                  Stop {name === short(agent.address) ? 'agent' : name}
+                <Button look="stop" disabled={controls.busy} working={controls.doing === 'stop' && 'Stopping…'} onClick={controls.onStop} aria-label={`Stop ${name}`}>
+                  Stop
                 </Button>
               ) : (
-                <Button className="flex-1" disabled={controls.busy} working={controls.doing === 'start' && 'Starting…'} onClick={controls.onStart}>
-                  Start again
+                <Button disabled={controls.busy} working={controls.doing === 'start' && 'Starting…'} onClick={controls.onStart} aria-label={`Start ${name}`}>
+                  Start
                 </Button>
               )}
-              <Button className={controls.allStopped ? 'flex-1' : ''} disabled={controls.busy} working={(controls.doing === 'edit' && 'Saving…') || (controls.doing === 'remove' && 'Removing…')} onClick={controls.onEdit} aria-label={`Edit ${name}`}>
+              <Button disabled={controls.busy} working={(controls.doing === 'edit' && 'Saving…') || (controls.doing === 'remove' && 'Removing…')} onClick={controls.onEdit} aria-label={`Edit ${name}`}>
                 Edit
               </Button>
+              {controls.onConnect && <Button onClick={controls.onConnect} aria-label={`Connect ${name}`}>Connect</Button>}
             </div>
           </div>
         )}
