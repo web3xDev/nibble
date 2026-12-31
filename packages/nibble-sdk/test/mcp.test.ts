@@ -179,7 +179,8 @@ test('a key from a file never replaces the one that is there, and no error repea
   assert.equal(new Wallet(directory).address, first)
 
   const fresh = join(directory, '..', 'fresh')
-  for (const content of ['', 'AGENT_SECRET=', '# AGENT_SECRET=x', `AGENT_SECRET=${secret.slice(0, -1)}A`, `AGENT_SECRET=${first}`]) {
+  const mistyped = secret.slice(0, -1) + (secret.endsWith('A') ? 'B' : 'A')
+  for (const content of ['', 'AGENT_SECRET=', '# AGENT_SECRET=x', `AGENT_SECRET=${mistyped}`, `AGENT_SECRET=${first}`]) {
     writeFileSync(file, content)
     assert.throws(() => new Wallet(fresh, file), (error: Error) => /AGENT_SECRET/.test(error.message) && !error.message.includes(secret.slice(0, -1)))
     assert.ok(!existsSync(fresh), 'nothing is created on the way')
