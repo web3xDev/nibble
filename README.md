@@ -33,7 +33,7 @@ The deposit is the vault's principal. Each time yield leaves the vault for a cha
 
 Yield is split between agents by weight. The platform takes 5% of the yield, never of the principal.
 
-## Try it
+## How to run
 
 You need [Node.js](https://nodejs.org) 22.18 or newer and an internet connection. No wallet, keys or tokens: the demo creates its own testnet accounts.
 
