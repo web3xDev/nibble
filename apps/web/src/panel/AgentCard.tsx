@@ -13,7 +13,7 @@ type Props = {
   merchantName: (address: string) => string
   status: Status
   /** Only the owner gets buttons. */
-  controls: { busy: boolean; allStopped: boolean; doing?: string; onStop: () => void; onStart: () => void; onEdit: () => void; onConnect?: () => void; onCollect: () => void } | null
+  controls: { busy: boolean; allStopped: boolean; doing?: string; onStop: () => void; onStart: () => void; onEdit: () => void; onConnect: () => void; onCollect: () => void } | null
 }
 
 export function AgentCard({ agent, name, kind, price, merchantName, status, controls }: Props) {
@@ -71,7 +71,7 @@ export function AgentCard({ agent, name, kind, price, merchantName, status, cont
               <Button disabled={controls.busy} working={(controls.doing === 'edit' && 'Saving…') || (controls.doing === 'remove' && 'Removing…')} onClick={controls.onEdit} aria-label={`Edit ${name}`}>
                 Edit
               </Button>
-              {controls.onConnect && <Button onClick={controls.onConnect} aria-label={`Connect ${name}`}>Connect</Button>}
+              <Button onClick={controls.onConnect} aria-label={`Connect ${name}`}>Connect</Button>
             </div>
           </div>
         )}

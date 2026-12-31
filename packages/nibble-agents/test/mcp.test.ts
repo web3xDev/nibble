@@ -12,6 +12,7 @@ import { Address, Keypair, nativeToScVal } from '@stellar/stellar-sdk'
 import deployment from '../../../deployments/testnet.json' with { type: 'json' }
 import { FakeChain, randomContract } from '../../merchant/test/fake-chain.ts'
 import { FakeVault } from '../../merchant/test/fake-vault.ts'
+import { connectAgent } from '../src/connect.ts'
 import { createServer } from '../src/server.ts'
 import { Wallet } from '../src/wallet.ts'
 
@@ -26,12 +27,13 @@ after(() => chain.restore())
 let merchant: Merchant
 let requests: Request[]
 let answer: () => Response
+let price: string
 globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const request = new Request(input, init)
   if (!request.url.startsWith(SHOP)) return chainFetch(request)
   requests.push(request.clone())
   if (request.url.endsWith('/free')) return answer()
-  const payment = await merchant.charge(request, '0.001')
+  const payment = await merchant.charge(request, price)
   return payment.paid ? payment.respond(answer()) : payment.response
 }) as typeof fetch
 
@@ -42,6 +44,7 @@ beforeEach(() => {
   chain.code.clear()
   chain.events.length = 0
   requests = []
+  price = '0.001'
   answer = () => Response.json({ price: '1' })
   merchant = new Merchant({ secret: shop.secret(), token, store: sqliteStore(':memory:') })
   directory = join(mkdtempSync(join(tmpdir(), 'nibble-')), 'home')
@@ -236,4 +239,15 @@ test('requests reach the site as asked, and long answers are cut', async () => {
   assert.match(result.body, /^x{50000}… \(7 more characters\)$/)
   assert.deepEqual([requests[0]!.method, requests[0]!.headers.get('X-Test'), await requests[0]!.text()], ['POST', 'yes', 'hello'])
   assert.ok((await call('nibble_fetch', { url: 'file:///etc/passwd' })).failed)
+})
+
+test('with only a vault, the SDK pays up to the default price and refuses more', async () => {
+  const key = Keypair.random()
+  const vault = new FakeVault(chain, key.publicKey(), token)
+  vault.merchants = [shop.publicKey()]
+  const agent = connectAgent({ vault: vault.address, secret: key.secret(), store: sqliteStore(':memory:') })
+  assert.deepEqual(await (await agent.fetch(QUOTE)).json(), { price: '1' })
+  assert.equal(agent.spent, '0.001')
+  price = '0.0100001'
+  await assert.rejects(agent.fetch(QUOTE), /above this agent's maximum of 0.01/)
 })

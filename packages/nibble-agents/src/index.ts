@@ -1,6 +1,8 @@
 /** For agents that pay. */
-export { Agent, BudgetExhaustedError, PaymentRefusedError, connectAgent } from '@nibble/agent'
+export { Agent, BudgetExhaustedError, PaymentRefusedError } from '@nibble/agent'
 export type { AgentEvent, AgentOptions } from '@nibble/agent'
+export { connectAgent } from './connect.ts'
+export type { ConnectOptions } from './connect.ts'
 
 /** For APIs that get paid. */
 export { CHANNEL_HEADER, Merchant } from '@nibble/merchant'

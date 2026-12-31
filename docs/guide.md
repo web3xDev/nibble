@@ -16,12 +16,12 @@ No code needed. Give this sentence to an agent that can run commands, such as Cl
 
 > Read https://…/skill.md and set up Nibble for me.
 
-[The file](../apps/web/public/skill.md) tells the agent how to use the [`nibble-agents`](../packages/nibble-agents) package. It makes its own account and sends you a link. You open the link, connect your wallet and approve its budget. The agent then finds your vault by itself. Its secret key never leaves its computer. `npx -y https://clever-enjoyment-production-1b29dbdc.up.railway.app/nibble-agents-0.1.1.tgz mcp` offers the same as MCP tools.
+[The file](../apps/web/public/skill.md) tells the agent how to use the [`nibble-agents`](../packages/nibble-agents) package. It makes its own account and sends you a link. You open the link, connect your wallet and approve its budget. The agent then finds your vault by itself. Its secret key never leaves its computer. `npx -y https://clever-enjoyment-production-1b29dbdc.up.railway.app/nibble-agents-0.1.2.tgz mcp` offers the same as MCP tools.
 
 ## Install the SDK
 
 ```bash
-npm install https://clever-enjoyment-production-1b29dbdc.up.railway.app/nibble-agents-0.1.1.tgz
+npm install https://clever-enjoyment-production-1b29dbdc.up.railway.app/nibble-agents-0.1.2.tgz
 ```
 
 Before you start, prepare the accounts:
@@ -34,26 +34,30 @@ Before you start, prepare the accounts:
 An agent gets a `fetch` that pays when it has to. For an agent in your own vault, **Connect** on its card fills this in for you:
 
 ```ts
-import { connectAgent, sqliteStore } from 'nibble-agents'
+import { connectAgent } from 'nibble-agents'
 
-const agent = connectAgent({
-  vault: 'C...',
-  secret: process.env.AGENT_SECRET!,
-  maxPrice: '0.001',
-  // Which account each site may charge for. Always set this.
-  merchants: { 'https://prices.example': 'G...' },
-  // Remembers open channels after a restart.
-  store: sqliteStore('agent.db'),
-})
-
+const agent = connectAgent({ vault: 'C...' })
 const response = await agent.fetch('https://prices.example/v1/prices/BTC-USD')
 console.log(await response.json())
 ```
 
-To run it, save it as `agent.ts`, put `AGENT_SECRET=S...` in a file named `.env`, and start it:
+To run it, save it as `agent.ts`, put `AGENT_SECRET=S...` in a file named `.env` next to it, and start it with `node agent.ts`.
 
-```bash
-node --env-file=.env agent.ts
+The rest has defaults, which you can change:
+
+```ts
+const agent = connectAgent({
+  vault: 'C...',
+  // The agent's own key, never yours. Without this: AGENT_SECRET from the environment or .env
+  secret: 'S...',
+  // Most to pay for one request, in USDC. Without this: 0.01
+  maxPrice: '0.001',
+  // Remembers open channels after a restart. Without this: nibble.db in this folder
+  store: sqliteStore('agent.db'),
+  // Which account each site may charge for. Set this in a real project. Without it, the vault
+  // still pays approved merchants only, but a dishonest site can pose as one of them.
+  merchants: { 'https://prices.example': 'G...' },
+})
 ```
 
 ## Charge for your API

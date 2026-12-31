@@ -5,29 +5,19 @@ import { Sentence } from '../shared/Sentence.tsx'
 import { Snippet } from '../shared/Snippet.tsx'
 import { Button, CopyButton, Dialog } from './ui.tsx'
 
-type Props = { name: string; vault: string; merchant: { address: string; price: string }; onClose: () => void }
+type Props = { name: string; vault: string; onClose: () => void }
 
 /** Code that runs as it is: it buys a price from the merchant behind this site. */
-const codeFor = (vault: string, { address, price }: Props['merchant'], site: string) => `import { connectAgent, sqliteStore } from 'nibble-agents'
+const codeFor = (vault: string, site: string) => `import { connectAgent } from 'nibble-agents'
 
-const agent = connectAgent({
-  vault: '${vault}',
-  // The secret key of the agent's own account, never yours
-  secret: process.env.AGENT_SECRET!,
-  maxPrice: '${price}',
-  // Who each site may charge for
-  merchants: { '${site}': '${address}' },
-  // Remembers open channels after a restart
-  store: sqliteStore('agent.db'),
-})
-
+const agent = connectAgent({ vault: '${vault}' })
 const response = await agent.fetch('${site}/v1/prices/BTC-USD')
 console.log(await response.json())
 `
 
 /** For an agent that has a budget already. Its key is only with the owner, who saw it once. */
-export function ConnectDialog({ name, vault, merchant, onClose }: Props) {
-  const code = codeFor(vault, merchant, location.origin)
+export function ConnectDialog({ name, vault, onClose }: Props) {
+  const code = codeFor(vault, location.origin)
   return (
     <Dialog wide title={`Connect ${name}`} onClose={onClose}>
       <p className="mt-2 text-soft">Save its secret key in a .env file first. Then choose one:</p>
@@ -38,7 +28,7 @@ export function ConnectDialog({ name, vault, merchant, onClose }: Props) {
       <p className="text-[15px] text-soft">
         Use the SDK. <a className="font-semibold text-ink link" href={`${GUIDE}#code-an-agent-that-pays`} target="_blank" rel="noreferrer">How to set it up</a>
       </p>
-      <Snippet code={code} className="mt-2.5 mb-4 max-h-[26vh] rounded-2xl p-4 text-[13px]" />
+      <Snippet code={code} className="mt-2.5 mb-4 rounded-2xl p-4 text-[13px]" />
       <div className="grid grid-cols-2 gap-2.5">
         <CopyButton look="plain" text={code} label="Copy code" />
         <Button onClick={onClose}>Close</Button>

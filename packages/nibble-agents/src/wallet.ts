@@ -4,11 +4,11 @@ import { join } from 'node:path'
 import { connectAgent, type Agent } from '@nibble/agent'
 import { findVaultsOf, fromUnits, retry, testnet } from '@nibble/core'
 import { sqliteStore } from '@nibble/core/store'
-import { Keypair, rpc, StrKey } from '@stellar/stellar-sdk'
+import { Keypair, rpc } from '@stellar/stellar-sdk'
 import deployment from '../../../deployments/testnet.json' with { type: 'json' }
+import { DEFAULT_MAX_PRICE } from './connect.ts'
+import { readKey } from './key.ts'
 import { inTurn } from './lock.ts'
-
-const DEFAULT_MAX_PRICE = '0.01'
 
 export type Settings = {
   /** Address of the vault that pays for this agent. Found by itself once the owner has added the agent. */
@@ -154,14 +154,6 @@ export class Wallet {
     )
     if (missing) await retry(() => server.fundAddress(this.address))
   }
-}
-
-/** The errors never repeat what is in the file. */
-function readKey(file: string): Keypair {
-  const line = readFileSync(file, 'utf8').match(/^\s*(?:export\s+)?AGENT_SECRET\s*=\s*(["']?)(\S*?)\1\s*$/m)
-  if (!line) throw new Error(`${file} has no line AGENT_SECRET=S...`)
-  if (!StrKey.isValidEd25519SecretSeed(line[2]!)) throw new Error(`AGENT_SECRET in ${file} is not a Stellar secret key`)
-  return Keypair.fromSecret(line[2]!)
 }
 
 /** Two agents that start at the same time end up with the same key. */
