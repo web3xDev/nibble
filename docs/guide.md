@@ -9,6 +9,7 @@ How to use Nibble, whichever side you are on. New here? Start with the [README](
 - [Run a vault from code](#run-a-vault-from-code)
 - [Run the website and the demo](#run-the-website-and-the-demo)
 - [Limits in detail](#limits-in-detail)
+- [Repository and tests](#repository-and-tests)
 
 ## Give an agent a budget
 
@@ -128,3 +129,36 @@ The disk at `/data` holds the testnet accounts of the demo. Without it, every ne
 - When a merchant closes an idle channel, the unspent yield returns to the budget the next time the agent uses that merchant, or when anyone calls `reconcile`.
 - Tokens sent straight to a vault's address, instead of through `deposit`, are stuck there.
 - BLND rewards from Blend are not claimed.
+- The app opens new vaults with the simulated yield source only. For Blend, use the SDK.
+- Neither these contracts nor Stellar's one-way-channel contract have been professionally audited.
+
+## Repository and tests
+
+| Folder | Contents |
+|---|---|
+| `contracts/vault` | Keeps the principal apart from the yield and enforces every limit |
+| `contracts/vault-factory` | Creates a separate vault for each owner |
+| `contracts/blend-strategy`, `contracts/sim-strategy` | Earn yield in a Blend pool, or simulate it |
+| `contracts/demo-faucet` | Hands out worthless tokens for the demo |
+| `packages/core`, `packages/agent`, `packages/merchant` | TypeScript packages for owners, agents and sellers |
+| `packages/nibble-sdk` | What agents and developers install: the three packages above in one, the command for agents and the MCP server |
+| `services/prices` | Example merchant that sells live Coinbase prices |
+| `apps/web` | The landing page and the app, built with React and Tailwind CSS |
+| `docs` | This guide |
+| `examples` | The demos and the testnet checks |
+
+All testnet addresses are in [`deployments/testnet.json`](../deployments/testnet.json).
+
+```bash
+npm test
+```
+
+runs 96 tests of the packages, the price service and the website's number handling. For the 83 contract tests you also need Rust with the `wasm32v1-none` target and [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30:
+
+```bash
+npm run test:contracts
+```
+
+They include 6,000 random steps of valid, invalid and hostile calls, half of them on a strategy that loses money. `npm run test:testnet` checks restarts and forced closes on the real network. `npm run test:mutations` breaks the code in 168 places, one at a time, and checks that the tests notice each one. It needs Python 3 and takes several minutes. GitHub runs the 96 package tests and the 83 contract tests on every pull request.
+
+An agent paying from real Blend yield, step by step, in [an earlier vault](https://stellar.expert/explorer/testnet/contract/CAJSJSXRKYYDYLWSYZYHUVQZFXRU4YRVWUYLEQPEO2IPRWB4WMWBXOJL): [the vault opens a channel](https://stellar.expert/explorer/testnet/tx/c111fc19ca5d51eb3868a142f6d7dde6d6ac088d4f6d2917b600f49d9bfaa0ef), [the merchant collects three payments and the rest returns to the vault](https://stellar.expert/explorer/testnet/tx/ebdc42910ab992e9f011e044565d47db3bb18f124d4f2c1b77abf3dc48d203f4), [the vault credits it back to the agent's budget](https://stellar.expert/explorer/testnet/tx/a2f97be1357abe0a8864eb840bf6b868e0745b2389e75520deeb3f5992e85567).
