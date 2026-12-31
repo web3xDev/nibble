@@ -4,7 +4,7 @@
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
-  "scripts": { "dev": "vite", "build": "vite build" },
+  "scripts": { "dev": "vite", "build": "vite build && cd ../../packages/nibble-agents && npm pack --workspaces=false --pack-destination ../../apps/web/dist" },
   "dependencies": {
     "@creit.tech/stellar-wallets-kit": "2.8.0",
     "@fontsource-variable/figtree": "6.0.0",

@@ -1,5 +1,5 @@
-import { Contract, StrKey, rpc, scValToNative } from '@stellar/stellar-sdk'
-import { arg, read, retry, type Network } from './network.ts'
+import { StrKey, scValToNative } from '@stellar/stellar-sdk'
+import { arg, read, readInstance, type Network } from './network.ts'
 
 /** Build of Stellar's one-way-channel contract that Nibble vaults deploy. */
 export const CHANNEL_WASM_HASH = '53d78c2ea887f6dbe2d5f59b0ca2be06d4618a38f9b326b354345b52471602af'
@@ -24,21 +24,15 @@ export type ChannelState = {
 /** Reads a channel, or returns null when the address is not a contract. */
 export async function readChannel(network: Network, address: string): Promise<ChannelState | null> {
   if (!StrKey.isValidContract(address)) return null
-  const server = new rpc.Server(network.rpcUrl)
-  const { entries, latestLedger } = await retry(() =>
-    server.getLedgerEntries(new Contract(address).getFootprint()),
-  )
-  const entry = entries[0]?.val
-  if (entry?.type !== 'contractData' || entry.contractData.val.type !== 'scvContractInstance') return null
-  const { executable, storage } = entry.contractData.val.instance
-  if (executable.type !== 'contractExecutableWasm') return null
+  const instance = await readInstance(network, address)
+  if (!instance) return null
+  const { wasmHash, storage, latestLedger } = instance
 
   const values = new Map<string, unknown>()
-  for (const { key, val } of storage ?? []) {
+  for (const { key, val } of storage) {
     const name: unknown = scValToNative(key)
     if (Array.isArray(name) && name.length === 1) values.set(String(name[0]), scValToNative(val))
   }
-  const wasmHash = Buffer.from(executable.wasmHash.toBytes()).toString('hex')
   const [token, funder, recipient, key] = ['Token', 'From', 'To', 'CommitmentKey'].map((name) => values.get(name))
   // The code is not checked here, so the storage of a stranger's contract can hold anything.
   if (typeof token !== 'string' || typeof funder !== 'string' || typeof recipient !== 'string') return null

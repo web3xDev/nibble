@@ -123,6 +123,39 @@ export async function read<T>(network: Network, contract: string, method: string
   return scValToNative(simulation.result!.retval) as T
 }
 
+/** The code and storage of a contract, or null when the address is not one with its own code. */
+export async function readInstance(network: Network, address: string) {
+  const server = new rpc.Server(network.rpcUrl)
+  const { entries, latestLedger } = await retry(() => server.getLedgerEntries(new Contract(address).getFootprint()))
+  const entry = entries[0]?.val
+  if (entry?.type !== 'contractData' || entry.contractData.val.type !== 'scvContractInstance') return null
+  const { executable, storage } = entry.contractData.val.instance
+  if (executable.type !== 'contractExecutableWasm') return null
+  const wasmHash = Buffer.from(executable.wasmHash.toBytes()).toString('hex')
+  return { wasmHash, storage: storage ?? [], latestLedger }
+}
+
+const LEDGERS_PER_DAY = 17_280
+
+/** Contract events of about the last week, newest first. Public RPC servers forget older ones. */
+export async function recentEvents(network: Network, name: string, topic: xdr.ScVal, contract?: string) {
+  const server = new rpc.Server(network.rpcUrl)
+  const topics = [[nativeToScVal(name, { type: 'symbol' }), topic].map((value) => value.toXDR('base64'))]
+  const filters: rpc.Api.EventFilter[] = [{ type: 'contract', topics, ...(contract && { contractIds: [contract] }) }]
+  const { latestLedger, oldestLedger } = await retry(() => server.getHealth())
+  const startLedger = Math.max(oldestLedger + 100, latestLedger - 7 * LEDGERS_PER_DAY)
+  const found: rpc.Api.EventResponse[] = []
+  let page = await retry(() => server.getEvents({ startLedger, filters }))
+  for (let i = 0; i < 30; i++) {
+    found.push(...page.events)
+    // A page covers a limited range of ledgers, so an empty one is not the end.
+    if (!page.cursor || Number(BigInt(page.cursor.split('-')[0]!) >> 32n) >= latestLedger) break
+    const { cursor } = page
+    page = await retry(() => server.getEvents({ cursor, filters }))
+  }
+  return found.reverse()
+}
+
 /** Transactions from one account must be sent one after another. */
 const queues = new Map<string, Promise<unknown>>()
 

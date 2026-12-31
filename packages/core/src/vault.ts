@@ -1,5 +1,5 @@
 import { StrKey } from '@stellar/stellar-sdk'
-import { arg, read, send, testnet, type Network, type Sent, type Signer } from './network.ts'
+import { arg, read, readInstance, recentEvents, send, testnet, type Network, type Sent, type Signer } from './network.ts'
 
 /** Error numbers of the vault contract. */
 export const VaultErrorCode = {
@@ -75,6 +75,29 @@ export async function createVault(options: {
   const { factory, token, strategy, signer, refundWait = 60, network = testnet } = options
   const args = [arg.address(signer.address), randomSalt(), arg.address(token), arg.address(strategy), arg.u32(refundWait)]
   return send<string>(network, signer, factory, 'create_vault', args)
+}
+
+/**
+ * Vaults that added an agent in about the last week and still have it, newest
+ * first. Anyone can deploy a contract that claims to be a vault, so only the
+ * given code with one of the given strategies counts.
+ */
+export async function findVaultsOf(
+  agent: string,
+  options: { wasmHash: string; strategies: string[]; network?: Network },
+): Promise<string[]> {
+  const { wasmHash, strategies, network = testnet } = options
+  const events = await recentEvents(network, 'agent_updated', arg.address(agent))
+  const contracts = [...new Set(events.map(({ contractId }) => String(contractId)))]
+  const checked = await Promise.all(
+    contracts.map(async (address) => {
+      if ((await readInstance(network, address))?.wasmHash !== wasmHash) return false
+      const vault = new Vault(address, { network })
+      if (!strategies.includes((await vault.config()).strategy)) return false
+      return (await vault.agents()).some((record) => record.address === agent)
+    }),
+  )
+  return contracts.filter((_, i) => checked[i])
 }
 
 /** A Nibble vault. Reading needs no signer; every other call does. */

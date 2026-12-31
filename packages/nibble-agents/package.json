@@ -1,0 +1,36 @@
+{
+  "name": "nibble-agents",
+  "version": "0.1.0",
+  "description": "Let your agents pay their own bills on Stellar. They spend the yield, you keep the deposit.",
+  "keywords": ["stellar", "ai-agents", "mcp", "mpp", "payments", "usdc", "yield"],
+  "license": "Apache-2.0",
+  "author": "web3xDev",
+  "homepage": "https://github.com/web3xDev/nibble#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/web3xDev/nibble.git", "directory": "packages/nibble-agents" },
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "exports": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+  "bin": { "nibble-agents": "dist/cli.js" },
+  "files": ["dist", "NOTICE"],
+  "scripts": {
+    "build": "rolldown -c rolldown.config.ts",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@noble/ed25519": "^3.1.0",
+    "@noble/hashes": "^2.2.0",
+    "@stellar/stellar-sdk": "17.4.0",
+    "mppx": "0.13.4",
+    "viem": "2.57.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@nibble/agent": "*",
+    "@nibble/core": "*",
+    "@nibble/merchant": "*",
+    "@stellar/mpp": "file:../../vendor/stellar-mpp-59a6c8d.tgz",
+    "rolldown": "^1.6.0",
+    "rolldown-plugin-dts": "^0.31.3"
+  }
+}

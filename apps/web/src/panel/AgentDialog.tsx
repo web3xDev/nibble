@@ -3,6 +3,7 @@ import { StrKey } from '@stellar/stellar-sdk'
 import { useState, type FormEvent } from 'react'
 import { explain } from './errors.ts'
 import { parseAmount, plain } from './format.ts'
+import { MAX_NAME, type Invitation } from './invitation.ts'
 import { Button, CopyButton, Dialog, Field } from './ui.tsx'
 import { createAgentAccount } from './wallet.ts'
 
@@ -12,6 +13,8 @@ type Props = {
   /** The agent to change, or none to add one. */
   agent?: AgentRecord
   name?: string
+  /** An agent that asked to be added. */
+  invited?: Invitation
   /** Yield share that no agent has yet, in basis points. */
   freeBps: number
   suggestedMerchant?: string
@@ -22,9 +25,9 @@ type Props = {
 
 const envLine = (secret: string) => `AGENT_SECRET=${secret}`
 
-export function AgentDialog({ agent, name: oldName = '', freeBps, suggestedMerchant = '', onSave, onRemove, onClose }: Props) {
-  const [name, setName] = useState(oldName)
-  const [address, setAddress] = useState(agent?.address ?? '')
+export function AgentDialog({ agent, name: oldName = '', invited, freeBps, suggestedMerchant = '', onSave, onRemove, onClose }: Props) {
+  const [name, setName] = useState(invited?.name ?? oldName)
+  const [address, setAddress] = useState(agent?.address ?? invited?.address ?? '')
   const [share, setShare] = useState(String((agent?.weightBps ?? Math.min(freeBps, 5_000)) / 100))
   const [limit, setLimit] = useState(agent ? plain(agent.dailyLimit) : '1')
   const [merchants, setMerchants] = useState((agent?.merchants ?? [suggestedMerchant]).join('\n'))
@@ -64,9 +67,9 @@ export function AgentDialog({ agent, name: oldName = '', freeBps, suggestedMerch
   }
 
   return (
-    <Dialog title={agent ? 'Edit agent' : 'Add agent'} onClose={onClose}>
+    <Dialog title={agent ? 'Edit agent' : invited ? `${invited.name || 'Your agent'} asks for a budget` : 'Add agent'} onClose={onClose}>
       <form onSubmit={submit} className="mt-4 grid gap-4">
-        <Field id="agent-name" label="Name" hint="Only saved in this browser." value={name} maxLength={24} onChange={(e) => setName(e.target.value)} />
+        <Field id="agent-name" label="Name" hint="Only saved in this browser." value={name} maxLength={MAX_NAME} onChange={(e) => setName(e.target.value)} />
         {!agent && (
           <div>
             <Field
@@ -74,10 +77,10 @@ export function AgentDialog({ agent, name: oldName = '', freeBps, suggestedMerch
               label="Agent’s Stellar address"
               placeholder="G…"
               value={address}
-              readOnly={creating || !!created}
+              readOnly={creating || !!created || !!invited}
               onChange={(e) => setAddress(e.target.value)}
             />
-            {created ? (
+            {invited ? null : created ? (
               <div className="mt-2.5 grid gap-3 rounded-2xl bg-honey p-4">
                 <p className="text-[15px]">
                   <b className="font-semibold">This is your agent’s secret key.</b> Put it in your agent’s .env file. You only see it once.

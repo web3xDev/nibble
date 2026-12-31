@@ -105,6 +105,21 @@ export class Agent {
     return record
   }
 
+  /** Yield already in open channels that is not signed over yet. It no longer counts in `budget`. */
+  async setAside(): Promise<bigint> {
+    const { merchants, openChannels } = await this.budget()
+    if (openChannels === 0) return 0n
+    const amounts = await Promise.all(
+      merchants.map(async (merchant) => {
+        const channel = await this.vault.findChannel(this.address, merchant)
+        const state = channel ? await readChannel(this.#options.network, channel) : null
+        if (!channel || !state || state.closing) return 0n
+        return state.deposit - ((await this.#signedTotal(channel)) ?? state.withdrawn)
+      }),
+    )
+    return amounts.reduce((sum, amount) => sum + amount, 0n)
+  }
+
   /** Like the global `fetch`, but pays when the server asks for it. */
   fetch(url: string, init?: RequestInit): Promise<Response> {
     const { origin } = new URL(url)
