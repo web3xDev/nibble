@@ -58,17 +58,17 @@ export function AgentCard({ agent, name, kind, price, merchantName, status, cont
               </Button>
             )}
             <div className="flex gap-2">
-              {agent.active ? (
+              {/* While all agents are stopped, they start together from the banner. */}
+              {controls.allStopped ? null : agent.active ? (
                 <Button look="stop" className="flex-1" disabled={controls.busy} working={controls.doing === 'stop' && 'Stopping…'} onClick={controls.onStop}>
-                  {/* While everything is stopped, this decides who stays so later. */}
-                  {controls.allStopped ? 'Keep stopped' : `Stop ${name === short(agent.address) ? 'agent' : name}`}
+                  Stop {name === short(agent.address) ? 'agent' : name}
                 </Button>
-              ) : !controls.allStopped && (
+              ) : (
                 <Button className="flex-1" disabled={controls.busy} working={controls.doing === 'start' && 'Starting…'} onClick={controls.onStart}>
                   Start again
                 </Button>
               )}
-              <Button className={agent.active || !controls.allStopped ? '' : 'flex-1'} disabled={controls.busy} working={(controls.doing === 'edit' && 'Saving…') || (controls.doing === 'remove' && 'Removing…')} onClick={controls.onEdit} aria-label={`Edit ${name}`}>
+              <Button className={controls.allStopped ? 'flex-1' : ''} disabled={controls.busy} working={(controls.doing === 'edit' && 'Saving…') || (controls.doing === 'remove' && 'Removing…')} onClick={controls.onEdit} aria-label={`Edit ${name}`}>
                 Edit
               </Button>
             </div>
