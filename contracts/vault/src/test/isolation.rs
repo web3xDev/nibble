@@ -1,6 +1,6 @@
 //! Two vaults on one strategy, the events the panel relies on, and storage lifetime.
 use super::*;
-use soroban_sdk::testutils::Events as _;
+use soroban_sdk::{testutils::Events as _, Event as _};
 
 #[test]
 fn one_vault_cannot_touch_another() {
@@ -71,15 +71,39 @@ fn every_change_is_announced() {
 }
 
 #[test]
+fn closing_announces_what_was_spent_and_returned() {
+    let w = World::new();
+    w.earn();
+    let channel = w.open(&w.alice, &w.shop, 10 * ONE, 1).unwrap();
+    w.close(&w.alice, &channel, 3 * ONE).unwrap();
+    w.reconcile(&channel).unwrap();
+    let expected = ChannelReconciled {
+        agent: w.alice.address.clone(),
+        channel,
+        spent: 3 * ONE,
+        returned: 7 * ONE,
+    };
+    assert_eq!(
+        w.env.events().all().filter_by_contract(&w.vault),
+        [expected.to_xdr(&w.env, &w.vault)]
+    );
+}
+
+/// At 5 seconds per ledger. On purpose not taken from the contract.
+const WEEK: u32 = 120_960;
+const MONTH: u32 = 518_400;
+
+#[test]
 fn a_vault_in_use_stays_on_the_ledger() {
     use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
     let w = World::new();
     let ttl = || w.env.as_contract(&w.vault, || w.env.storage().instance().get_ttl());
-    let nearly_all = ttl() - 1_000;
+    // Any use in the last week before the storage expires renews it.
+    let nearly_all = ttl() - (WEEK - 1);
     w.env.ledger().with_mut(|l| l.sequence_number += nearly_all);
-    assert_eq!(ttl(), 1_000);
+    assert_eq!(ttl(), WEEK - 1);
     w.client().accrue();
-    assert_eq!(ttl(), TTL_MAX);
+    assert_eq!(ttl(), MONTH);
 
     w.env.ledger().with_mut(|l| l.min_persistent_entry_ttl = 1_000);
     w.earn();
@@ -88,5 +112,5 @@ fn a_vault_in_use_stays_on_the_ledger() {
     let record = w
         .env
         .as_contract(&w.vault, || w.env.storage().persistent().get_ttl(&key));
-    assert_eq!(record, TTL_MAX);
+    assert_eq!(record, MONTH);
 }

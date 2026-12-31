@@ -130,6 +130,35 @@ fn a_paused_vault_stops_spending_but_not_exits() {
 }
 
 #[test]
+fn earned_yield_can_be_claimed_while_paused() {
+    let w = World::new();
+    w.update(&w.bob, 0, 0, &[], true).unwrap();
+    w.earn();
+    let State {
+        fee_credit,
+        unallocated,
+        ..
+    } = w.state();
+    assert!(fee_credit > 0 && unallocated > 0);
+    w.as_owner::<()>("pause", w.args(())).unwrap();
+    assert!(w.client().is_paused());
+    w.as_owner::<()>("claim_unallocated", w.args((unallocated,))).unwrap();
+    assert_eq!(w.unsigned::<i128>(&w.vault, "claim_fee", w.args(())), Ok(fee_credit));
+}
+
+#[test]
+fn the_highest_settings_are_accepted() {
+    let w = World::new();
+    let config = Config {
+        fee_bps: 2_000,
+        refund_wait: 120_960,
+        ..w.client().get_config()
+    };
+    let vault = w.env.register(Vault, (&w.owner, config.clone()));
+    assert_eq!(VaultClient::new(&w.env, &vault).get_config(), config);
+}
+
+#[test]
 fn invalid_settings_are_rejected() {
     let w = World::new();
     let good = w.client().get_config();

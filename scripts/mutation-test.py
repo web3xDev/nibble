@@ -124,6 +124,20 @@ MUTATIONS = [
     swap("withdraw", "if left < 0", "if false", BLEND),
     swap("withdraw", "token.balance(&vault) - held != amount", "false", BLEND),
     drop("withdraw", "require_positive(&env, amount);", BLEND),
+    swap("require_principal_covered", "self.state.principal + ROUNDING_MARGIN", "self.state.principal + 1"),
+    swap("__constructor", "config.fee_bps > MAX_FEE_BPS", "config.fee_bps >= MAX_FEE_BPS"),
+    swap("__constructor", "config.refund_wait > MAX_REFUND_WAIT", "config.refund_wait >= MAX_REFUND_WAIT"),
+    swap("accrue", "self.config.fee_bps as i128 / BPS", "self.config.fee_bps as i128 / BPS + 1"),
+    swap("reconcile", "record.funded - returned", "record.funded + returned"),
+    *[
+        swap(f, "let mut ctx = Ledger::load(&env);", "pausable::when_not_paused(&env); let mut ctx = Ledger::load(&env);")
+        for f in ("claim_unallocated", "claim_fee")
+    ],
+    swap("load", "extend_ttl(TTL_MIN, TTL_MAX)", "extend_ttl(17_280, TTL_MAX)"),
+    swap("load", "extend_ttl(TTL_MIN, TTL_MAX)", "extend_ttl(TTL_MIN, 17_280 * 8)"),
+    swap("withdraw", "token.balance(&vault) - held", "token.balance(&vault) + held", BLEND),
+    swap("deposit", "SUPPLY", "2", BLEND),
+    swap("withdraw", "WITHDRAW", "3", BLEND),
     drop("create_vault", "owner.require_auth();", FACTORY),
     swap("create_vault", "&(owner.clone(), salt)", "&salt", FACTORY),
 ]

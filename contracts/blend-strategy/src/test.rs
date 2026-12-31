@@ -1,6 +1,6 @@
 use super::*;
 use soroban_sdk::{
-    testutils::Address as _,
+    testutils::{Address as _, Ledger as _},
     token::{StellarAssetClient, TokenClient},
 };
 
@@ -32,18 +32,23 @@ impl FakePool {
         let mut held: i128 = env.storage().persistent().get(&from).unwrap_or(0);
         let pool = env.current_contract_address();
         for request in requests.iter() {
-            if request.request_type == SUPPLY {
-                token.transfer(&spender, &pool, &request.amount);
-                held += request.amount * SCALE / rate;
-            } else {
-                let burn = (request.amount * SCALE + rate - 1) / rate;
-                if burn > held {
-                    token.transfer(&pool, &to, &(held * rate / SCALE));
-                    held = 0;
-                } else {
-                    token.transfer(&pool, &to, &request.amount);
-                    held -= burn;
+            // Blend's own numbers, on purpose not taken from the adapter.
+            match request.request_type {
+                0 => {
+                    token.transfer(&spender, &pool, &request.amount);
+                    held += request.amount * SCALE / rate;
                 }
+                1 => {
+                    let burn = (request.amount * SCALE + rate - 1) / rate;
+                    if burn > held {
+                        token.transfer(&pool, &to, &(held * rate / SCALE));
+                        held = 0;
+                    } else {
+                        token.transfer(&pool, &to, &request.amount);
+                        held -= burn;
+                    }
+                }
+                other => panic!("request type {other} is not plain supply"),
             }
         }
         env.storage().persistent().set(&from, &held);
@@ -150,6 +155,15 @@ fn interest_reaches_the_vault() {
     assert_eq!(w.client().balance(&vault), 11_000);
     w.client().withdraw(&vault, &11_000);
     assert_eq!((w.tokens(&vault), w.client().balance(&vault)), (11_000, 0));
+}
+
+#[test]
+fn a_vault_that_holds_tokens_already_can_withdraw() {
+    let w = world();
+    let vault = w.vault(10_000);
+    StellarAssetClient::new(&w.env, &w.token).mint(&vault, &7);
+    w.client().withdraw(&vault, &100);
+    assert_eq!((w.tokens(&vault), w.client().balance(&vault)), (107, 9_900));
 }
 
 #[test]
@@ -284,12 +298,21 @@ fn positions_stay_on_the_ledger() {
     use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
     let w = world();
     let vault = w.vault(1_000);
-    let ttl = w.env.as_contract(&w.strategy, || {
-        let storage = w.env.storage();
-        (
-            storage.instance().get_ttl(),
-            storage.persistent().get_ttl(&DataKey::Shares(vault.clone())),
-        )
-    });
-    assert_eq!(ttl, (TTL_MAX, TTL_MAX));
+    let ttl = || {
+        w.env.as_contract(&w.strategy, || {
+            let storage = w.env.storage();
+            (
+                storage.instance().get_ttl(),
+                storage.persistent().get_ttl(&DataKey::Shares(vault.clone())),
+            )
+        })
+    };
+    // 30 days, renewed by any use in the last week before that ends.
+    let (week, month) = (120_960, 518_400);
+    assert_eq!(ttl(), (month, month));
+    w.env.ledger().with_mut(|l| l.sequence_number += month - week + 1);
+    assert_eq!(ttl(), (week - 1, week - 1));
+    StellarAssetClient::new(&w.env, &w.token).mint(&vault, &1);
+    w.client().deposit(&vault, &1);
+    assert_eq!(ttl(), (month, month));
 }

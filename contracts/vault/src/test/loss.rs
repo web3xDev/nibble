@@ -35,7 +35,7 @@ impl LossyStrategy {
 }
 
 /// 1,000 principal and 100 yield, with bob's 40% left unallocated.
-fn world() -> World {
+pub fn world() -> World {
     let w = World::with_strategy(|env, token| env.register(LossyStrategy, (token,)));
     w.mint(&w.owner, 10_000 * ONE);
     w.deposit(PRINCIPAL).unwrap();
@@ -106,4 +106,83 @@ fn earnings_refill_a_loss_before_anyone_is_paid() {
     w.mint(&w.strategy, 60 * ONE);
     w.client().accrue();
     assert_eq!(w.state().total_yield, before.total_yield + 10 * ONE);
+}
+
+/// Counts in shares and rounds against the vault, as Blend does. The rate only
+/// says what a share is worth, so the test controls gains and losses.
+#[contract]
+pub struct RoundingStrategy;
+
+const SCALE: i128 = 1_000_000_000_000;
+
+#[contractimpl]
+impl RoundingStrategy {
+    pub fn __constructor(env: Env, token: Address) {
+        env.storage().instance().set(&0u32, &token);
+        Self::set_rate(env.clone(), SCALE);
+        Self::save(&env, 0);
+    }
+
+    pub fn set_rate(env: Env, rate: i128) {
+        env.storage().instance().set(&1u32, &rate);
+    }
+
+    pub fn deposit(env: Env, vault: Address, amount: i128) {
+        vault.require_auth();
+        Self::token(&env).transfer(&vault, env.current_contract_address(), &amount);
+        Self::save(&env, Self::get(&env, 2) + amount * SCALE / Self::get(&env, 1));
+    }
+
+    pub fn withdraw(env: Env, vault: Address, amount: i128) {
+        vault.require_auth();
+        let rate = Self::get(&env, 1);
+        Self::save(&env, Self::get(&env, 2) - (amount * SCALE + rate - 1) / rate);
+        Self::token(&env).transfer(&env.current_contract_address(), &vault, &amount);
+    }
+
+    pub fn balance(env: Env, _vault: Address) -> i128 {
+        Self::get(&env, 2) * Self::get(&env, 1) / SCALE
+    }
+
+    fn get(env: &Env, key: u32) -> i128 {
+        env.storage().instance().get(&key).unwrap()
+    }
+
+    fn save(env: &Env, shares: i128) {
+        assert!(shares >= 0);
+        env.storage().instance().set(&2u32, &shares);
+    }
+
+    fn token(env: &Env) -> token::Client<'static> {
+        token::Client::new(env, &env.storage().instance().get(&0u32).unwrap())
+    }
+}
+
+#[test]
+fn rounding_after_a_loss_never_reaches_the_principal() {
+    for wobble in 0..12 {
+        let w = World::with_strategy(|env, token| env.register(RoundingStrategy, (token,)));
+        w.mint(&w.owner, PRINCIPAL);
+        w.mint(&w.strategy, PRINCIPAL);
+        let rate = |thousandths: i128| {
+            let rate = thousandths * SCALE / 1_000 + wobble * 1_234_567;
+            w.unsigned::<()>(&w.strategy, "set_rate", w.args((rate,))).unwrap();
+        };
+        rate(1_000);
+        w.deposit(PRINCIPAL).unwrap();
+        w.add(&w.alice, 10_000).unwrap();
+        rate(1_100);
+        w.client().accrue();
+        // Half of the yield is lost, so the principal is what limits spending.
+        rate(1_050);
+        let above = w.assets() - PRINCIPAL;
+        for left in 0..10 {
+            w.assert_blocked(code(Error::PrincipalProtected), || {
+                w.open(&w.alice, &w.shop, above - left, 1)
+            });
+        }
+        w.open(&w.alice, &w.shop, above - 10, 1).unwrap();
+        assert!(w.assets() >= PRINCIPAL, "{} missing", PRINCIPAL - w.assets());
+        assert_eq!(w.withdraw(PRINCIPAL), Ok(PRINCIPAL));
+    }
 }

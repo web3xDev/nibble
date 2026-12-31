@@ -113,14 +113,23 @@ fn positions_stay_on_the_ledger() {
     let w = world();
     let vault = w.holder(100);
     w.client().deposit(&vault, &100);
-    let ttl = w.env.as_contract(&w.strategy, || {
-        let storage = w.env.storage();
-        (
-            storage.instance().get_ttl(),
-            storage.persistent().get_ttl(&DataKey::Position(vault.clone())),
-        )
-    });
-    assert_eq!(ttl, (TTL_MAX, TTL_MAX));
+    let ttl = || {
+        w.env.as_contract(&w.strategy, || {
+            let storage = w.env.storage();
+            (
+                storage.instance().get_ttl(),
+                storage.persistent().get_ttl(&DataKey::Position(vault.clone())),
+            )
+        })
+    };
+    // 30 days, renewed by any use in the last week before that ends.
+    let (week, month) = (120_960, 518_400);
+    assert_eq!(ttl(), (month, month));
+    w.env.ledger().with_mut(|l| l.sequence_number += month - week + 1);
+    assert_eq!(ttl(), (week - 1, week - 1));
+    StellarAssetClient::new(&w.env, &w.token).mint(&vault, &1);
+    w.client().deposit(&vault, &1);
+    assert_eq!(ttl(), (month, month));
 }
 
 #[test]
