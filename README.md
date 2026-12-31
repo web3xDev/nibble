@@ -17,7 +17,7 @@ It runs on **Stellar testnet**. It has not been professionally audited, so do no
 - **A stolen key cannot reach the deposit.** The contract enforces it, not a promise. [See a stolen key fail](https://stellar.expert/explorer/testnet/tx/5a0d4b839f44d59a00dc63db7f850f1ad78397d996882cbfb6376d0d2a087ef8).
 - **Budgets refill themselves.** The live demo's three agents pay with real interest from [Blend](https://www.blend.capital)'s testnet pool.
 - **Tiny payments make sense.** A payment is a signature, so 0.001 USDC per request works. [251 payments, one transaction](https://stellar.expert/explorer/testnet/tx/e736a5f6043fa12ac2ad9f56c3bc7823ed724a9081fed922e3b8931a3a52a81c).
-- **One sentence to set up.** Paste it into Claude Code and approve the budget.
+- **One sentence to set up.** Paste it into Claude Code and approve the budget. Works over MCP too.
 - **Tested like an attacker would.** 83 contract tests with 6,000 random and hostile steps, and 168 deliberate bugs that the tests have to catch. [More about the tests](docs/guide.md#repository-and-tests).
 
 ## How it works
@@ -43,6 +43,8 @@ Payments run over Stellar's [MPP channels](https://github.com/stellar/stellar-mp
 **Give an agent a budget.** Paste this into Claude Code or a similar agent, and it sends you a link to approve:
 
 > Read https://clever-enjoyment-production-1b29dbdc.up.railway.app/skill.md and set up Nibble for me.
+
+For agents without a command line, there is an [MCP server](docs/guide.md#give-an-agent-a-budget) that does the same.
 
 **Code your own agent.** Its `fetch` pays when a site asks for money:
 
