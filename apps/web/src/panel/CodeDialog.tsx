@@ -31,7 +31,7 @@ export function CodeDialog({ vault, merchant, onClose }: Props) {
         <Sentence />
       </div>
       <p className="mt-6 text-[15px] text-soft">
-        Or put this in your own code, once you have added the agent.{' '}
+        <b className="font-semibold text-ink">Building your own agent?</b> Add it first, then use this code.{' '}
         <a className="font-semibold text-ink link" href={`${GUIDE}#code-an-agent-that-pays`} target="_blank" rel="noreferrer">How to set it up</a>
       </p>
       <Snippet code={code} className="mt-2 mb-4 max-h-[32vh] rounded-2xl p-4 text-[13px]" />
