@@ -1,6 +1,6 @@
 {
   "name": "nibble-agents",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Let your agents pay their own bills on Stellar. They spend the yield, you keep the deposit.",
   "keywords": ["stellar", "ai-agents", "mcp", "mpp", "payments", "usdc", "yield"],
   "license": "Apache-2.0",

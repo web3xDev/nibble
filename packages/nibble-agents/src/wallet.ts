@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { connectAgent, type Agent } from '@nibble/agent'
 import { findVaultsOf, fromUnits, retry, testnet } from '@nibble/core'
 import { sqliteStore } from '@nibble/core/store'
-import { Keypair, rpc } from '@stellar/stellar-sdk'
+import { Keypair, rpc, StrKey } from '@stellar/stellar-sdk'
 import deployment from '../../../deployments/testnet.json' with { type: 'json' }
 import { inTurn } from './lock.ts'
 
@@ -47,10 +47,16 @@ export class Wallet {
   #settings: Settings
   #agent: Agent | undefined
 
-  constructor(directory: string) {
+  /** With `keyFile`, a .env file, it becomes the agent whose key is in there. */
+  constructor(directory: string, keyFile?: string) {
+    const given = keyFile === undefined ? undefined : readKey(keyFile)
     mkdirSync(directory, { recursive: true, mode: 0o700 })
     this.#directory = directory
-    this.#keypair = Keypair.fromSecret(readOrCreateSecret(join(directory, 'secret')))
+    this.#keypair = Keypair.fromSecret(readOrCreateSecret(join(directory, 'secret'), given?.secret()))
+    // Replacing a key would lose the account of the agent that was here first.
+    if (given && given.publicKey() !== this.address) {
+      throw new Error(`${directory} already belongs to another agent, ${this.address}. Set NIBBLE_HOME to a new folder for this one, and keep it set.`)
+    }
     this.#settings = readSettings(join(directory, 'settings.json'))
   }
 
@@ -150,10 +156,18 @@ export class Wallet {
   }
 }
 
+/** The errors never repeat what is in the file. */
+function readKey(file: string): Keypair {
+  const line = readFileSync(file, 'utf8').match(/^\s*(?:export\s+)?AGENT_SECRET\s*=\s*(["']?)(\S*?)\1\s*$/m)
+  if (!line) throw new Error(`${file} has no line AGENT_SECRET=S...`)
+  if (!StrKey.isValidEd25519SecretSeed(line[2]!)) throw new Error(`AGENT_SECRET in ${file} is not a Stellar secret key`)
+  return Keypair.fromSecret(line[2]!)
+}
+
 /** Two agents that start at the same time end up with the same key. */
-function readOrCreateSecret(path: string): string {
+function readOrCreateSecret(path: string, secret = Keypair.random().secret()): string {
   const draft = `${path}.${randomUUID()}`
-  writeFileSync(draft, Keypair.random().secret(), { mode: 0o600 })
+  writeFileSync(draft, secret, { mode: 0o600 })
   try {
     linkSync(draft, path)
   } catch (error) {

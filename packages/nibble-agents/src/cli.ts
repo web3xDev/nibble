@@ -15,6 +15,7 @@ const HELP = `Lets an agent pay its own bills with Nibble.
   nibble-agents fetch <url>   Request a URL, and pay when the site asks for it
       -X, --method <method>   -H, --header <"Name: value">   -d, --data <body>
   nibble-agents setup         Change --vault <C...> or --max-price <USDC>
+      --key-file <.env>       Be the agent whose AGENT_SECRET is in this file
   nibble-agents mcp           Offer the same as MCP tools
 
 The agent's key stays in ~/.nibble, or in the folder that NIBBLE_HOME names.`
@@ -35,14 +36,15 @@ async function run(): Promise<void> {
       data: { type: 'string', short: 'd' },
       vault: { type: 'string' },
       'max-price': { type: 'string' },
+      'key-file': { type: 'string' },
     },
   })
-  const wallet = () => new Wallet(process.env.NIBBLE_HOME ?? join(homedir(), '.nibble'))
+  const wallet = (keyFile?: string) => new Wallet(process.env.NIBBLE_HOME ?? join(homedir(), '.nibble'), keyFile)
   const [command, url] = positionals
   if (command === 'status') return print(await showStatus(wallet()))
   if (command === 'setup') {
     const changes = z.object(setupInput).parse({ vault: values.vault, maxPrice: values['max-price'] })
-    return print(await changeSettings(wallet(), changes))
+    return print(await changeSettings(wallet(values['key-file']), changes))
   }
   if (command === 'fetch') {
     const { url: checked, ...init } = z.object(fetchInput).parse({

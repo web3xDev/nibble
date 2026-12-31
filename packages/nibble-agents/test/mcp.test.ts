@@ -1,6 +1,6 @@
 /** An agent that uses the MCP tools to pay a real `Merchant`, on a chain that lives in memory. */
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, afterEach, beforeEach, test } from 'node:test'
@@ -153,6 +153,34 @@ test('no tool ever shows the secret key', async () => {
   assert.ok(answers.every((text) => !text.includes(secret)))
   const sent = await Promise.all(requests.map(async (request) => JSON.stringify([...request.headers]) + (await request.text())))
   assert.ok(sent.length > 0 && sent.every((text) => !text.includes(secret)))
+})
+
+test('an agent that was added in the app brings its key along', () => {
+  const key = Keypair.random()
+  const file = join(directory, '..', '.env')
+  for (const line of [`AGENT_SECRET=${key.secret()}`, `OTHER=1\nexport AGENT_SECRET="${key.secret()}"\r\nLAST=2`]) {
+    writeFileSync(file, line)
+    assert.equal(new Wallet(directory, file).address, key.publicKey())
+    assert.equal(new Wallet(directory).address, key.publicKey(), 'and keeps it')
+    assert.equal(new Wallet(directory, file).address, key.publicKey(), 'and may be told twice')
+    rmSync(directory, { recursive: true })
+  }
+})
+
+test('a key from a file never replaces the one that is there, and no error repeats it', () => {
+  const first = new Wallet(directory).address
+  const file = join(directory, '..', '.env')
+  const secret = Keypair.random().secret()
+  writeFileSync(file, `AGENT_SECRET=${secret}`)
+  assert.throws(() => new Wallet(directory, file), (error: Error) => error.message.includes(first) && !error.message.includes(secret))
+  assert.equal(new Wallet(directory).address, first)
+
+  const fresh = join(directory, '..', 'fresh')
+  for (const content of ['', 'AGENT_SECRET=', '# AGENT_SECRET=x', `AGENT_SECRET=${secret.slice(0, -1)}A`, `AGENT_SECRET=${first}`]) {
+    writeFileSync(file, content)
+    assert.throws(() => new Wallet(fresh, file), (error: Error) => /AGENT_SECRET/.test(error.message) && !error.message.includes(secret.slice(0, -1)))
+    assert.ok(!existsSync(fresh), 'nothing is created on the way')
+  }
 })
 
 test('only the owner of the computer can read the files', async () => {
