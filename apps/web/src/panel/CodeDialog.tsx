@@ -1,4 +1,4 @@
-import { GITHUB } from '../shared/links.ts'
+import { GUIDE } from '../shared/links.ts'
 import { Sentence } from '../shared/Sentence.tsx'
 import { Snippet } from '../shared/Snippet.tsx'
 import { Button, CopyButton, Dialog } from './ui.tsx'
@@ -32,7 +32,7 @@ export function CodeDialog({ vault, merchant, onClose }: Props) {
       </div>
       <p className="mt-6 text-[15px] text-soft">
         Or put this in your own code, once you have added the agent.{' '}
-        <a className="font-semibold text-ink link" href={`${GITHUB}#in-your-own-code`} target="_blank" rel="noreferrer">How to set it up</a>
+        <a className="font-semibold text-ink link" href={`${GUIDE}#code-an-agent-that-pays`} target="_blank" rel="noreferrer">How to set it up</a>
       </p>
       <Snippet code={code} className="mt-2 mb-4 max-h-[32vh] rounded-2xl p-4 text-[13px]" />
       <div className="grid grid-cols-2 gap-2.5">

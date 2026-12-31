@@ -5,7 +5,7 @@ import { Acorn, Pet } from '../shared/Pet.tsx'
 import { Sentence } from '../shared/Sentence.tsx'
 import { Snippet } from '../shared/Snippet.tsx'
 import { Stall } from '../shared/Stall.tsx'
-import { GITHUB } from '../shared/links.ts'
+import { GUIDE } from '../shared/links.ts'
 
 /** The website serves the SDK itself. */
 const INSTALL = `npm install ${location.origin}/nibble-agents-${version}.tgz`
@@ -27,7 +27,7 @@ const EXAMPLES = [
       <div className="p-4 pb-6 sm:p-6">
         <Sentence />
         <p className="mt-5 text-[15px] text-soft">
-          Coding your own agent? <a href={`${GITHUB}#in-your-own-code`} className="font-semibold text-ink link">Use the SDK</a>
+          Coding your own agent? <a href={`${GUIDE}#code-an-agent-that-pays`} className="font-semibold text-ink link">Use the SDK</a>
         </p>
       </div>
     ),
@@ -49,7 +49,7 @@ const EXAMPLES = [
         <div className="h-6" />
         <Step number={2}>Set a price for your API</Step>
         <Snippet code={SELL} className="mt-2.5 rounded-2xl border-2 border-line bg-white! p-4 text-[12.5px] sm:text-[15px]" />
-        <a href={`${GITHUB}#in-your-own-code`} className="mt-5 inline-block text-[15px] font-semibold text-ink link">See the full code</a>
+        <a href={`${GUIDE}#charge-for-your-api`} className="mt-5 inline-block text-[15px] font-semibold text-ink link">See the full code</a>
       </div>
     ),
   },

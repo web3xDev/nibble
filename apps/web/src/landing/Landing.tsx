@@ -5,7 +5,7 @@ import { Calculator } from './Calculator.tsx'
 import { Code } from './Code.tsx'
 import { Growing, Heist, InlineCoin, Planting, Spending } from './drawings.tsx'
 import { Footer } from './Footer.tsx'
-import { APP, GITHUB } from '../shared/links.ts'
+import { APP, GITHUB, GUIDE } from '../shared/links.ts'
 import { Logo } from '../shared/Logo.tsx'
 import { Orchard } from './Orchard.tsx'
 
@@ -113,7 +113,7 @@ export function Landing() {
           <div>
             <Title>Set up in a minute</Title>
             <Lead>Your agent pays for what it uses. Your API gets paid for every request.</Lead>
-            <Action href={`${GITHUB}#use-it`} light className="mt-6">Read the guide</Action>
+            <Action href={GUIDE} light className="mt-6">Read the guide</Action>
           </div>
           <Code />
         </Band>

@@ -55,4 +55,4 @@ const merchant = new Merchant({
 export const handle = merchant.sell('0.001', () => Response.json({ answer: 42 }))
 ```
 
-The [guide](https://github.com/web3xDev/nibble#use-it) explains both, and how to run a vault from code. Needs Node.js 22.18 or newer.
+The [guide](https://github.com/web3xDev/nibble/blob/main/docs/guide.md) explains both, and how to run a vault from code. Needs Node.js 22.18 or newer.
