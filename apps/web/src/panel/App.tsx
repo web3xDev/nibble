@@ -13,6 +13,7 @@ import { Scene } from './Scene.tsx'
 import { Blank, Button, Dialog, useGlide } from './ui.tsx'
 import { OpenVault, Steps } from './Start.tsx'
 import { VaultCard } from './VaultCard.tsx'
+import { WalletMenu } from './WalletMenu.tsx'
 import { useDemo, useSales } from './demo.ts'
 import { blend, explorer, factory, testAssets } from './deployment.ts'
 import { explain } from './errors.ts'
@@ -287,7 +288,7 @@ export function App() {
           <div className="flex flex-wrap items-center gap-3 py-4">
             <a href="/" className="mr-auto text-[28px]"><Logo /></a>
             {signer ? (
-              <Button onClick={disconnectWallet} title="Disconnect">{short(signer.address)}</Button>
+              <WalletMenu address={signer.address} onDisconnect={disconnectWallet} />
             ) : (
               <Button look="main" working={running === 'connect' && 'Connecting…'} onClick={connectWallet}>Connect wallet</Button>
             )}
