@@ -1,16 +1,22 @@
 import { useState } from 'react'
+import { version } from '../../../../packages/nibble-agents/package.json'
+import { CopyLine } from '../shared/CopyLine.tsx'
 import { Acorn, Pet } from '../shared/Pet.tsx'
 import { Sentence } from '../shared/Sentence.tsx'
 import { Snippet } from '../shared/Snippet.tsx'
 import { Stall } from '../shared/Stall.tsx'
 import { GITHUB } from '../shared/links.ts'
 
+/** The website serves the SDK itself. */
+const INSTALL = `npm install ${location.origin}/nibble-agents-${version}.tgz`
+
 const SELL = `const merchant = new Merchant({
   secret, token, store,
 })
 
 // Every answer costs 0.001 USDC
-const api = merchant.sell('0.001', answer)`
+const api =
+  merchant.sell('0.001', answer)`
 
 const EXAMPLES = [
   {
@@ -19,7 +25,7 @@ const EXAMPLES = [
     hop: 'animate-throw',
     how: (
       <div className="p-4 pb-6 sm:p-6">
-        <Sentence className="text-[17px] sm:text-xl" />
+        <Sentence />
         <p className="mt-5 text-[15px] text-soft">
           Coding your own agent? <a href={`${GITHUB}#in-your-own-code`} className="font-semibold text-ink link">Use the SDK</a>
         </p>
@@ -34,7 +40,18 @@ const EXAMPLES = [
       </svg>
     ),
     hop: 'animate-catch',
-    how: <Snippet code={SELL} className="px-4 py-5 text-[12.5px] sm:px-6 sm:text-base" />,
+    how: (
+      <div className="p-4 pb-6 sm:p-6">
+        <Step number={1}>Install the SDK</Step>
+        <CopyLine text={INSTALL}>
+          <code className="block truncate text-[13px] sm:text-[15px]">{INSTALL}</code>
+        </CopyLine>
+        <div className="h-6" />
+        <Step number={2}>Set a price for your API</Step>
+        <Snippet code={SELL} className="mt-2.5 rounded-2xl border-2 border-line bg-white! p-4 text-[12.5px] sm:text-[15px]" />
+        <a href={`${GITHUB}#in-your-own-code`} className="mt-5 inline-block text-[15px] font-semibold text-ink link">See the full code</a>
+      </div>
+    ),
   },
 ]
 
@@ -68,6 +85,15 @@ export function Code() {
         {EXAMPLES[shown]!.how}
       </div>
     </div>
+  )
+}
+
+function Step({ number, children }: { number: number; children: string }) {
+  return (
+    <p className="flex items-center gap-2.5 font-semibold">
+      <span className="grid size-7 place-items-center rounded-full bg-forest text-sm text-white">{number}</span>
+      {children}
+    </p>
   )
 }
 
