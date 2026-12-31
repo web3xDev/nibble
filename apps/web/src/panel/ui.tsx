@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 
-/** Dark for the one main action of a section or window, pale for the others, and pink for stopping something. */
+/** Green for the one main action of a section or window, white for the others, and pink for stopping something. */
 const LOOKS = {
-  plain: '[--face:#dff0d6] [--edge:#a9cf9c] text-[#14522c]',
+  plain: '[--face:#fff] [--edge:#ccd8ca] text-ink',
   main: '[--face:var(--color-forest)] [--edge:#14592f] text-white',
   stop: '[--face:#ffe1d8] [--edge:#efb3a0] text-[#a5301a]',
   danger: '[--face:var(--color-stop)] [--edge:#85260f] text-white',
