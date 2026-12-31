@@ -32,6 +32,18 @@ fn the_platform_is_paid_from_yield_only() {
 }
 
 #[test]
+fn the_platform_share_is_rounded_down() {
+    let w = loss::world();
+    let before = w.state();
+    // 5% of 10,019 is 500.95.
+    w.mint(&w.strategy, 10_019);
+    w.client().accrue();
+    let after = w.state();
+    assert_eq!(after.total_yield - before.total_yield, 10_019);
+    assert_eq!(after.fee_credit - before.fee_credit, 500);
+}
+
+#[test]
 fn calling_accrue_every_second_does_not_starve_agents() {
     // A tiny vault, where one second of yield is worth a single stroop.
     let run = |spam: bool| {
