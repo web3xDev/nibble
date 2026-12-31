@@ -1,5 +1,5 @@
 import { Acorn } from '../shared/Pet.tsx'
-import { APP, FACTORY, GITHUB, PRIVACY, TERMS } from '../shared/links.ts'
+import { APP, FACTORY, GITHUB, GUIDE, PRIVACY, TERMS } from '../shared/links.ts'
 
 const COLUMNS = [
   {
@@ -8,7 +8,7 @@ const COLUMNS = [
   },
   {
     title: 'Developers',
-    links: [['Guide', `${GITHUB}#use-it`], ['Source code', GITHUB], ['Contracts on testnet', FACTORY]],
+    links: [['Guide', GUIDE], ['Source code', GITHUB], ['Contracts on testnet', FACTORY]],
   },
   {
     title: 'Good to know',
