@@ -21,7 +21,7 @@ const EXAMPLES = [
       <div className="p-4 pb-6 sm:p-6">
         <Sentence className="text-[17px] sm:text-xl" />
         <p className="mt-5 text-[15px] text-soft">
-          Building your own agent? <a href={`${GITHUB}#in-your-own-code`} className="font-semibold text-ink link">Use the SDK</a>
+          Coding your own agent? <a href={`${GITHUB}#in-your-own-code`} className="font-semibold text-ink link">Use the SDK</a>
         </p>
       </div>
     ),
