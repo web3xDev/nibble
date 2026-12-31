@@ -243,6 +243,8 @@ export function App() {
   const rank = (agent: AgentRecord) => demo?.agents.findIndex((known) => known.address === agent.address) ?? -1
   const agents = (snapshot?.agents ?? []).toSorted((a, b) => rank(a) - rank(b))
   const shown = shownAgents(agents.length, showAll)
+  // One or two agents leave room for the vault beside them. More fill the whole row.
+  const hasFew = agents.length === 1 || agents.length === 2
   const toggleAgents = () => {
     setShowAll(!showAll)
     if (showAll) agentList.current?.scrollIntoView()
@@ -352,100 +354,104 @@ export function App() {
       {/* Until the vault is there, the footer waits below the screen instead of jumping down. */}
       <main className={`mx-auto max-w-[1240px] px-4 pb-14 sm:px-10 ${snapshot || isNew ? '' : 'min-h-svh'}`}>
         {stale && snapshot && <p role="status" className="pt-6 font-semibold text-amber">Stellar testnet does not answer. These are the last known numbers.</p>}
-        <section ref={agentList} className="pt-10">
-          <div className="mb-4 flex flex-wrap items-center gap-3">
-            <h2 className="mr-auto text-[26px]">{isNew || (owned && snapshot && agents.length === 0) ? 'How to start' : isDemo ? 'Demo agents' : owned || watching === 'mine' ? 'Your agents' : 'Agents'}</h2>
-            {owned && (
-              <>
-                {/* Before the first agent, the steps below hold this button. */}
-                {agents.length > 0 && (
-                  <Button look="main" disabled={busy || freeBps < 100} working={running === 'add' && 'Adding…'} title={freeBps < 100 ? 'The agents already share all of the yield' : undefined} onClick={() => setOpen({ type: 'add' })}>
-                    Add agent
-                  </Button>
-                )}
-                {agents.length > 0 && !paused && <Button look="stop" disabled={busy} working={running === 'stopAll' && 'Stopping…'} onClick={() => setOpen({ type: 'stopAll' })}>Stop all</Button>}
-              </>
-            )}
-          </div>
-          {isNew ? (
-            <Steps current={funds?.balance ? 1 : 0} />
-          ) : isLoadingDemo ? (
-            <div className="grid gap-4 lg:grid-cols-3">
-              {KINDS.map((kind, i) => (
-                <AgentCard key={kind} agent={null} name={demo?.agents[i]?.name} kind={kind} price={price} merchantName={merchantName} status="awake" controls={null} />
-              ))}
-            </div>
-          ) : agents.length > 0 ? (
-            <div className="grid gap-4 lg:grid-cols-3">
-              {agents.slice(0, shown).map((agent) => (
-                <AgentCard
-                  key={agent.address}
-                  agent={agent}
-                  name={nameOf(agent.address)}
-                  kind={kindOf(agent.address)}
-                  price={price}
-                  merchantName={merchantName}
-                  status={status(agent)}
-                  controls={
-                    owned
-                      ? {
-                          busy,
-                          allStopped: paused,
-                          doing: running?.startsWith(agent.address) ? running.split(' ')[1] : undefined,
-                          onStop: () => setOpen({ type: 'stop', agent }),
-                          onStart: () => act({ id: `${agent.address} start`, task: `Start ${nameOf(agent.address)}`, done: `${nameOf(agent.address)} can spend again`, failed: 'Not started' }, () => vault!.updateAgent(agent.address, { ...agent, active: true })),
-                          onEdit: () => setOpen({ type: 'edit', agent }),
-                          onConnect: () => setOpen({ type: 'connect', agent }),
-                          onCollect: () => collect(agent),
-                        }
-                      : null
-                  }
-                />
-              ))}
-            </div>
-          ) : owned ? (
-            <Steps current={snapshot?.state.principal ? 3 : 2}>
-              {snapshot?.state.principal ? (
-                <Button look="main" disabled={busy} working={running === 'add' && 'Adding…'} onClick={() => setOpen({ type: 'add' })}>Add agent</Button>
-              ) : (
-                <Button look="main" onClick={chooseAmount}>Choose an amount</Button>
+        <div className="grid gap-x-9 gap-y-10 pt-10 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
+          <section ref={agentList} className={`min-w-0 ${hasFew ? '' : 'lg:col-span-2'}`}>
+            <div className="mb-4 flex flex-wrap items-center gap-3">
+              <h2 className="mr-auto text-[26px]">{isNew || (owned && snapshot && agents.length === 0) ? 'How to start' : isDemo ? 'Demo agents' : owned || watching === 'mine' ? 'Your agents' : 'Agents'}</h2>
+              {owned && (
+                <>
+                  {/* Before the first agent, the steps below hold this button. */}
+                  {agents.length > 0 && (
+                    <Button look="main" disabled={busy || freeBps < 100} working={running === 'add' && 'Adding…'} title={freeBps < 100 ? 'The agents already share all of the yield' : undefined} onClick={() => setOpen({ type: 'add' })}>
+                      Add agent
+                    </Button>
+                  )}
+                  {agents.length > 0 && !paused && <Button look="stop" disabled={busy} working={running === 'stopAll' && 'Stopping…'} onClick={() => setOpen({ type: 'stopAll' })}>Stop all</Button>}
+                </>
               )}
-            </Steps>
-          ) : (
-            <p className="rounded-3xl border-[1.5px] border-line p-6 text-soft">{snapshot ? 'This vault has no agents.' : 'Loading…'}</p>
-          )}
-          <MoreAgents count={agents.length} hidden={agents.slice(shown).map(({ address }) => kindOf(address))} onToggle={toggleAgents} />
-        </section>
-
-        {!isNew && (
-          <div className="grid gap-9 pt-10 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
-            <Payments
-              sales={ours}
-              settlement={settlements.find(({ agent }) => agents.some(({ address }) => address === agent))}
-              hasAgents={agents.length > 0}
-              isLoading={!snapshot || !connected}
-              connected={connected}
-              merchant={demo?.merchant.name ?? 'the merchant'}
-              describe={(agent) => ({ name: nameOf(agent), kind: kindOf(agent) })}
-            />
-            {(snapshot || !signer) && (
-              <VaultCard
-                wallet={signer?.address ?? null}
-                owned={owned}
-                hasVault={!!mine}
-                state={snapshot?.state ?? null}
-                funds={funds}
-                busy={running}
-                onConnect={connectWallet}
-                onGetTokens={getTokens}
-                onShowMine={showMine}
-                onDeposit={(amount) => act({ id: 'deposit', task: `Deposit ${money(amount)} USDC`, done: `Deposited ${money(amount)} USDC`, failed: 'Not deposited' }, () => vault!.deposit(amount))}
-                onWithdraw={(amount) => act({ id: 'withdraw', task: `Withdraw ${money(amount)} USDC`, done: `Withdrew ${money(amount)} USDC`, failed: 'Not withdrawn' }, () => vault!.withdraw(amount))}
-                onClaim={() => act({ id: 'claim', task: 'Send the yield to your wallet', done: 'The yield is in your wallet', failed: 'Not sent' }, () => vault!.claimUnallocated(snapshot!.state.unallocated))}
-              />
+            </div>
+            {isNew ? (
+              <Steps current={funds?.balance ? 1 : 0} />
+            ) : isLoadingDemo ? (
+              <div className="grid gap-4 lg:grid-cols-3">
+                {KINDS.map((kind, i) => (
+                  <AgentCard key={kind} agent={null} name={demo?.agents[i]?.name} kind={kind} price={price} merchantName={merchantName} status="awake" controls={null} />
+                ))}
+              </div>
+            ) : agents.length > 0 ? (
+              <div className={`grid gap-4 ${agents.length === 1 ? '' : hasFew ? 'lg:grid-cols-2' : 'lg:grid-cols-3'}`}>
+                {agents.slice(0, shown).map((agent) => (
+                  <AgentCard
+                    key={agent.address}
+                    agent={agent}
+                    name={nameOf(agent.address)}
+                    kind={kindOf(agent.address)}
+                    price={price}
+                    merchantName={merchantName}
+                    status={status(agent)}
+                    wide={agents.length === 1}
+                    controls={
+                      owned
+                        ? {
+                            busy,
+                            allStopped: paused,
+                            doing: running?.startsWith(agent.address) ? running.split(' ')[1] : undefined,
+                            onStop: () => setOpen({ type: 'stop', agent }),
+                            onStart: () => act({ id: `${agent.address} start`, task: `Start ${nameOf(agent.address)}`, done: `${nameOf(agent.address)} can spend again`, failed: 'Not started' }, () => vault!.updateAgent(agent.address, { ...agent, active: true })),
+                            onEdit: () => setOpen({ type: 'edit', agent }),
+                            onConnect: () => setOpen({ type: 'connect', agent }),
+                            onCollect: () => collect(agent),
+                          }
+                        : null
+                    }
+                  />
+                ))}
+              </div>
+            ) : owned ? (
+              <Steps current={snapshot?.state.principal ? 3 : 2}>
+                {snapshot?.state.principal ? (
+                  <Button look="main" disabled={busy} working={running === 'add' && 'Adding…'} onClick={() => setOpen({ type: 'add' })}>Add agent</Button>
+                ) : (
+                  <Button look="main" onClick={chooseAmount}>Choose an amount</Button>
+                )}
+              </Steps>
+            ) : (
+              <p className="rounded-3xl border-[1.5px] border-line p-6 text-soft">{snapshot ? 'This vault has no agents.' : 'Loading…'}</p>
             )}
-          </div>
-        )}
+            <MoreAgents count={agents.length} hidden={agents.slice(shown).map(({ address }) => kindOf(address))} onToggle={toggleAgents} />
+          </section>
+
+          {!isNew && (
+            <>
+              <Payments
+                sales={ours}
+                settlement={settlements.find(({ agent }) => agents.some(({ address }) => address === agent))}
+                hasAgents={agents.length > 0}
+                isLoading={!snapshot || !connected}
+                connected={connected}
+                merchant={demo?.merchant.name ?? 'the merchant'}
+                describe={(agent) => ({ name: nameOf(agent), kind: kindOf(agent) })}
+              />
+              {(snapshot || !signer) && (
+                <VaultCard
+                  className={hasFew ? 'lg:col-start-2 lg:row-span-2 lg:row-start-1' : ''}
+                  wallet={signer?.address ?? null}
+                  owned={owned}
+                  hasVault={!!mine}
+                  state={snapshot?.state ?? null}
+                  funds={funds}
+                  busy={running}
+                  onConnect={connectWallet}
+                  onGetTokens={getTokens}
+                  onShowMine={showMine}
+                  onDeposit={(amount) => act({ id: 'deposit', task: `Deposit ${money(amount)} USDC`, done: `Deposited ${money(amount)} USDC`, failed: 'Not deposited' }, () => vault!.deposit(amount))}
+                  onWithdraw={(amount) => act({ id: 'withdraw', task: `Withdraw ${money(amount)} USDC`, done: `Withdrew ${money(amount)} USDC`, failed: 'Not withdrawn' }, () => vault!.withdraw(amount))}
+                  onClaim={() => act({ id: 'claim', task: 'Send the yield to your wallet', done: 'The yield is in your wallet', failed: 'Not sent' }, () => vault!.claimUnallocated(snapshot!.state.unallocated))}
+                />
+              )}
+            </>
+          )}
+        </div>
       </main>
 
       <Footer vault={address && explorer('contract', address)} />

@@ -24,9 +24,9 @@ type Props = {
   onClaim: () => void
 }
 
-export function VaultCard(props: Props) {
+export function VaultCard({ className = '', ...props }: Props & { className?: string }) {
   return (
-    <section id="vault" className="grid content-start gap-3 self-start rounded-3xl bg-meadow p-5 sm:p-6">
+    <section id="vault" className={`grid content-start gap-3 self-start rounded-3xl bg-meadow p-5 sm:p-6 ${className}`}>
       <h2 className="text-[26px]">Your vault</h2>
       <Body {...props} />
     </section>
