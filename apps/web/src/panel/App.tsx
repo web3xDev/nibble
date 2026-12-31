@@ -225,12 +225,15 @@ export function App() {
   const saveAgent = ({ address, name, rules }: AgentForm, isNew: boolean) => {
     // The new agent could be among those that are put away.
     if (isNew) setShowAll(true)
+    // "Stop all" stops the vault itself, also for agents that come later. With nobody left in it, that has no use.
+    const restart = isNew && paused && agents.length === 0
     const task = isNew
-      ? { id: 'add', task: `Add ${name || 'the agent'}`, done: `${name || 'The agent'} ${paused ? 'is added, but still stopped' : 'can now spend yield'}`, failed: 'Agent not added' }
+      ? { id: 'add', task: `Add ${name || 'the agent'}${restart ? '. It asks twice.' : ''}`, done: `${name || 'The agent'} ${paused && !restart ? 'is added, but still stopped' : 'can now spend yield'}`, failed: 'Agent not added' }
       : { id: `${address} edit`, task: `Change ${name || 'the agent'}`, done: 'Saved', failed: 'Not saved' }
     void act(task, async () => {
       const agent = address ?? (await keyForNew()).address
       saveName(agent, name)
+      if (restart) await vault!.unpause()
       return isNew ? vault!.addAgent(agent, rules) : vault!.updateAgent(agent, rules)
     })
   }
@@ -319,19 +322,13 @@ export function App() {
         </div>
       </header>
 
-      {paused ? (
+      {paused && agents.length > 0 ? (
         <Banner
-          text={
-            agents.length > 0 ? (
-              <><b className="font-semibold">All agents are stopped.</b> You can still withdraw your money.</>
-            ) : (
-              <><b className="font-semibold">Your vault is stopped.</b> Start it again before you add an agent.</>
-            )
-          }
+          text={<><b className="font-semibold">All agents are stopped.</b> You can still withdraw your money.</>}
         >
           {owned && (
-            <Button look="main" disabled={busy} working={running === 'startAll' && 'Starting…'} onClick={() => act({ id: 'startAll', task: agents.length > 0 ? 'Start your agents' : 'Start your vault', done: startedText, failed: 'Not started' }, () => vault!.unpause())}>
-              {agents.length > 0 ? 'Start them again' : 'Start it again'}
+            <Button look="main" disabled={busy} working={running === 'startAll' && 'Starting…'} onClick={() => act({ id: 'startAll', task: 'Start your agents', done: startedText, failed: 'Not started' }, () => vault!.unpause())}>
+              Start them again
             </Button>
           )}
         </Banner>
