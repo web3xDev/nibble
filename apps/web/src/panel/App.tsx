@@ -339,16 +339,16 @@ export function App() {
         {stale && snapshot && <p role="status" className="pt-6 font-semibold text-amber">Stellar testnet does not answer. These are the last known numbers.</p>}
         <section ref={agentList} className="pt-10">
           <div className="mb-4 flex flex-wrap items-center gap-3">
-            <h2 className="mr-auto text-[26px]">{isNew ? 'How to start' : isDemo ? 'Demo agents' : owned || watching === 'mine' ? 'Your agents' : 'Agents'}</h2>
+            <h2 className="mr-auto text-[26px]">{isNew || (owned && snapshot && agents.length === 0) ? 'How to start' : isDemo ? 'Demo agents' : owned || watching === 'mine' ? 'Your agents' : 'Agents'}</h2>
             {owned && (
               <>
-                {/* Before the first agent, the steps below hold this button. */}
+                {/* Before the first agent, the steps below hold these buttons. */}
                 {agents.length > 0 && (
                   <Button look="main" disabled={busy || freeBps < 100} working={running === 'add' && 'Adding…'} title={freeBps < 100 ? 'The agents already share all of the yield' : undefined} onClick={() => setOpen({ type: 'add' })}>
                     Add agent
                   </Button>
                 )}
-                {demo && <Button onClick={() => setOpen({ type: 'code' })}>Connect your agent</Button>}
+                {demo && agents.length > 0 && <Button onClick={() => setOpen({ type: 'code' })}>Connect your agent</Button>}
                 {agents.length > 0 && !paused && <Button look="stop" disabled={busy} working={running === 'stopAll' && 'Stopping…'} onClick={() => setOpen({ type: 'stopAll' })}>Stop all</Button>}
               </>
             )}
@@ -391,7 +391,15 @@ export function App() {
           ) : owned ? (
             <Steps current={snapshot?.state.principal ? 3 : 2}>
               {snapshot?.state.principal ? (
-                <Button look="main" disabled={busy} working={running === 'add' && 'Adding…'} onClick={() => setOpen({ type: 'add' })}>Add agent</Button>
+                <>
+                  <Button look="main" disabled={busy} working={running === 'add' && 'Adding…'} onClick={() => setOpen({ type: 'add' })}>Add agent</Button>
+                  {demo && (
+                    <p className="mt-3 text-[15px]">
+                      Using Claude Code?{' '}
+                      <button type="button" className="font-semibold link" onClick={() => setOpen({ type: 'code' })}>Let it set itself up</button>
+                    </p>
+                  )}
+                </>
               ) : (
                 <Button look="main" onClick={chooseAmount}>Choose an amount</Button>
               )}
