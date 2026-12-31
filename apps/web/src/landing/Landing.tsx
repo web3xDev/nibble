@@ -112,7 +112,7 @@ export function Landing() {
         <Band id="developers" className="bg-forest text-white" columns>
           <div>
             <Title>Connect your agent or your API</Title>
-            <Lead>One sentence, and your agent sets itself up. Selling an API? Charge per request with a few lines of code.</Lead>
+            <Lead>Your agent pays for what it uses. Your API gets paid for every request.</Lead>
             <Action href={`${GITHUB}#use-it`} light className="mt-6">Read the guide</Action>
           </div>
           <Code />
