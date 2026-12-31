@@ -112,7 +112,7 @@ Transactions to look at:
 | `contracts/blend-strategy`, `contracts/sim-strategy` | Earn yield in a Blend pool, or simulate it |
 | `contracts/demo-faucet` | Hands out worthless tokens for the demo |
 | `packages/core`, `packages/agent`, `packages/merchant` | TypeScript packages for owners, agents and sellers |
-| `packages/nibble-agents` | What agents and developers install: the three packages above in one, the command for agents and the MCP server |
+| `packages/nibble-sdk` | What agents and developers install: the three packages above in one, the command for agents and the MCP server |
 | `services/prices` | Example merchant that sells live Coinbase prices |
 | `apps/web` | The landing page and the app, built with React and Tailwind CSS |
 | `docs` | The guide for agents, sellers and vault owners |
@@ -141,7 +141,7 @@ They include 6,000 random steps of valid, invalid and hostile calls, half of the
 **Unfinished**
 - With a real wallet, the app has been tried by hand on testnet with Varial: opening a vault, depositing and adding an agent. The other wallets it offers have not been tried.
 - The app opens new vaults with the simulated yield source only. For Blend, use the `core` package.
-- `nibble-agents` is not on npm yet. The website serves it, built from this repository.
+- `nibble-sdk` is not on npm yet. The website serves it, built from this repository.
 
 **Limits**
 - Nibble protects the principal from agents, not from losses in the yield source or bugs in a contract.

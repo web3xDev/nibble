@@ -11,12 +11,12 @@ import { Wallet } from './wallet.ts'
 
 const HELP = `Lets an agent pay its own bills with Nibble.
 
-  nibble-agents status        Your address, your budget and what is left to set up
-  nibble-agents fetch <url>   Request a URL, and pay when the site asks for it
+  nibble-sdk status           Your address, your budget and what is left to set up
+  nibble-sdk fetch <url>      Request a URL, and pay when the site asks for it
       -X, --method <method>   -H, --header <"Name: value">   -d, --data <body>
-  nibble-agents setup         Change --vault <C...> or --max-price <USDC>
+  nibble-sdk setup            Change --vault <C...> or --max-price <USDC>
       --key-file <.env>       Be the agent whose AGENT_SECRET is in this file
-  nibble-agents mcp           Offer the same as MCP tools
+  nibble-sdk mcp              Offer the same as MCP tools
 
 The agent's key stays in ~/.nibble, or in the folder that NIBBLE_HOME names.`
 

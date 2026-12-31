@@ -8,7 +8,7 @@ import { Button, CopyButton, Dialog } from './ui.tsx'
 type Props = { name: string; vault: string; onClose: () => void }
 
 /** Code that runs as it is: it buys a price from the merchant behind this site. */
-const codeFor = (vault: string, site: string) => `import { connectAgent } from 'nibble-agents'
+const codeFor = (vault: string, site: string) => `import { connectAgent } from 'nibble-sdk'
 
 const agent = connectAgent({ vault: '${vault}' })
 const response = await agent.fetch('${site}/v1/prices/BTC-USD')
