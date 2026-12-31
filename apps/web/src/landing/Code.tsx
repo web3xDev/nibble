@@ -1,16 +1,22 @@
 import { useState } from 'react'
+import { version } from '../../../../packages/nibble-agents/package.json'
+import { CopyButton } from '../panel/ui.tsx'
 import { Acorn, Pet } from '../shared/Pet.tsx'
 import { Sentence } from '../shared/Sentence.tsx'
 import { Snippet } from '../shared/Snippet.tsx'
 import { Stall } from '../shared/Stall.tsx'
 import { GITHUB } from '../shared/links.ts'
 
+/** The website serves the SDK itself. */
+const INSTALL = `npm install ${location.origin}/nibble-agents-${version}.tgz`
+
 const SELL = `const merchant = new Merchant({
   secret, token, store,
 })
 
 // Every answer costs 0.001 USDC
-const api = merchant.sell('0.001', answer)`
+const api =
+  merchant.sell('0.001', answer)`
 
 const EXAMPLES = [
   {
@@ -34,7 +40,18 @@ const EXAMPLES = [
       </svg>
     ),
     hop: 'animate-catch',
-    how: <Snippet code={SELL} className="px-4 py-5 text-[12.5px] sm:px-6 sm:text-base" />,
+    how: (
+      <div className="p-4 pb-6 sm:p-6">
+        <Step number={1}>Install the SDK</Step>
+        <div className="mt-2.5 mb-6 flex items-center gap-3 rounded-2xl border-2 border-line bg-white p-2.5 pl-4">
+          <code className="min-w-0 flex-1 truncate text-[13px] sm:text-[15px]" title={INSTALL}>{INSTALL}</code>
+          <CopyButton text={INSTALL} label="Copy" />
+        </div>
+        <Step number={2}>Set a price for your API</Step>
+        <Snippet code={SELL} className="mt-2.5 rounded-2xl border-2 border-line bg-white! p-4 text-[12.5px] sm:text-[15px]" />
+        <a href={`${GITHUB}#in-your-own-code`} className="mt-5 inline-block text-[15px] font-semibold text-ink link">See the full code</a>
+      </div>
+    ),
   },
 ]
 
@@ -68,6 +85,15 @@ export function Code() {
         {EXAMPLES[shown]!.how}
       </div>
     </div>
+  )
+}
+
+function Step({ number, children }: { number: number; children: string }) {
+  return (
+    <p className="flex items-center gap-2.5 font-semibold">
+      <span className="grid size-7 place-items-center rounded-full bg-forest text-sm text-white">{number}</span>
+      {children}
+    </p>
   )
 }
 
