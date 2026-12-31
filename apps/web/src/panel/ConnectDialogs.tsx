@@ -31,8 +31,8 @@ export function ConnectDialog({ name, vault, merchant, onClose }: Props) {
   return (
     <Dialog wide title={`Connect ${name}`} onClose={onClose}>
       <p className="mt-2 text-soft">Save its secret key in a .env file first. Then choose one:</p>
-      <h3 className="mt-5 text-lg">Claude Code</h3>
-      <p className="text-[15px] text-soft">Paste this into Claude Code, in the folder with the .env file.</p>
+      <h3 className="mt-5 text-lg">Claude Code or a similar agent</h3>
+      <p className="text-[15px] text-soft">Paste this into it, in the folder with the .env file.</p>
       <Sentence hasKey />
       <h3 className="mt-6 text-lg">Your own code</h3>
       <p className="text-[15px] text-soft">
