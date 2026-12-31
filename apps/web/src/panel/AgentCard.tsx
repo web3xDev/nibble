@@ -12,15 +12,17 @@ type Props = {
   price: string
   merchantName: (address: string) => string
   status: Status
+  /** Keeps its picture at the side on large screens too, to fill the row on its own. */
+  wide?: boolean
   /** Only the owner gets buttons. */
   controls: { busy: boolean; allStopped: boolean; doing?: string; onStop: () => void; onStart: () => void; onEdit: () => void; onConnect: () => void; onCollect: () => void } | null
 }
 
-export function AgentCard({ agent, name, kind, price, merchantName, status, controls }: Props) {
+export function AgentCard({ agent, name, kind, price, merchantName, status, wide, controls }: Props) {
   return (
-    <article className="grid grid-cols-[6rem_minmax(0,1fr)] overflow-hidden rounded-3xl border-[1.5px] border-line sm:grid-cols-[8rem_minmax(0,1fr)] lg:flex lg:flex-col">
-      <div className={`relative min-h-36 overflow-hidden lg:h-36 ${status === 'stopped' ? 'bg-[#e6dfd6]' : BACKDROP[kind]}`}>
-        <Pet kind={kind} asleep={status !== 'awake'} className="absolute -bottom-1.5 left-1/2 h-24 -translate-x-1/2 sm:h-32 lg:h-36" />
+    <article className={`grid grid-cols-[6rem_minmax(0,1fr)] overflow-hidden rounded-3xl border-[1.5px] border-line sm:grid-cols-[8rem_minmax(0,1fr)] ${wide ? 'lg:grid-cols-[15rem_minmax(0,1fr)]' : 'lg:flex lg:flex-col'}`}>
+      <div className={`relative min-h-36 overflow-hidden ${wide ? '' : 'lg:h-36'} ${status === 'stopped' ? 'bg-[#e6dfd6]' : BACKDROP[kind]}`}>
+        <Pet kind={kind} asleep={status !== 'awake'} className={`absolute -bottom-1.5 left-1/2 h-24 -translate-x-1/2 sm:h-32 ${wide ? 'lg:h-44' : 'lg:h-36'}`} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-3.5 p-4 sm:p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
