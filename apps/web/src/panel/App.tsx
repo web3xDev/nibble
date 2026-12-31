@@ -10,7 +10,7 @@ import { Footer } from './Footer.tsx'
 import { Logo } from '../shared/Logo.tsx'
 import { KINDS } from '../shared/Pet.tsx'
 import { Scene } from './Scene.tsx'
-import { Blank, Button, Dialog, useGlide } from './ui.tsx'
+import { Blank, Button, Dialog, Tab, useGlide } from './ui.tsx'
 import { OpenVault, Steps } from './Start.tsx'
 import { VaultCard } from './VaultCard.tsx'
 import { WalletMenu } from './WalletMenu.tsx'
@@ -112,6 +112,7 @@ export function App() {
     // Buttons stay off until the new rules are on screen: the next change is based on them.
     await Promise.all([refresh(), reloadFunds().catch(() => {})])
     setNotice(result)
+    return result.kind === 'done'
   }
 
   const enter = async (wallet: Signer) => {
@@ -494,14 +495,6 @@ function chooseAmount() {
   const field = document.getElementById('amount')
   field?.scrollIntoView({ block: 'center' })
   field?.focus({ preventScroll: true })
-}
-
-function Tab({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button type="button" aria-pressed={active} onClick={onClick} className="flex min-h-10 items-center gap-1.5 rounded-[0.7rem] px-4 hover:bg-white/50 aria-pressed:bg-white">
-      {children}
-    </button>
-  )
 }
 
 const Plus = () => (

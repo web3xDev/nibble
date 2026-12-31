@@ -1,8 +1,8 @@
 import type { VaultState } from '@nibble/core'
 import { useState } from 'react'
-import { money, parseAmount, plain, short } from './format.ts'
+import { money, parseAmount, plain } from './format.ts'
 import type { Funds } from './wallet.ts'
-import { Button, Field } from './ui.tsx'
+import { Button, Tab } from './ui.tsx'
 
 type Props = {
   /** The connected wallet, if any. */
@@ -19,8 +19,10 @@ type Props = {
   onConnect: () => void
   onGetTokens: () => void
   onShowMine: () => void
-  onDeposit: (amount: bigint) => void
-  onWithdraw: (amount: bigint) => void
+  /** Resolves to whether it worked. */
+  onDeposit: (amount: bigint) => Promise<boolean>
+  /** Resolves to whether it worked. */
+  onWithdraw: (amount: bigint) => Promise<boolean>
   onClaim: () => void
 }
 
@@ -34,9 +36,6 @@ export function VaultCard({ className = '', ...props }: Props & { className?: st
 }
 
 function Body({ wallet, owned, hasVault, state, funds, busy, ...on }: Props) {
-  const [text, setText] = useState('1,000')
-  const amount = parseAmount(text)
-
   if (!wallet) {
     return (
       <>
@@ -53,31 +52,90 @@ function Body({ wallet, owned, hasVault, state, funds, busy, ...on }: Props) {
       </>
     )
   }
-  const poor = !funds?.balance
   return (
     <>
-      <Field id="amount" label="Amount in USDC" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} />
-      <p className="flex flex-wrap justify-between gap-x-4 text-[15px] text-soft">
-        <span>In your wallet: {money(funds?.balance ?? 0n)}</span>
-        <button type="button" className="font-semibold text-ink link" onClick={() => setText(plain(state.principal))}>
-          All my principal
-        </button>
-      </p>
-      <div className="grid grid-cols-2 gap-2.5">
-        <Button look="main" disabled={!!busy || !amount} working={busy === 'deposit' && 'Depositing…'} onClick={() => on.onDeposit(amount!)}>Deposit</Button>
-        <Button disabled={!!busy || !amount || state.principal === 0n} working={busy === 'withdraw' && 'Withdrawing…'} onClick={() => on.onWithdraw(amount!)}>Withdraw</Button>
-      </div>
-      {poor && (
-        <Button disabled={!!busy || !funds} working={busy === 'tokens' && 'Getting test USDC…'} onClick={on.onGetTokens}>Get 50,000 test USDC</Button>
-      )}
+      <Transfer state={state} funds={funds} busy={busy} {...on} />
       {state.unallocated >= 100_000n && (
-        <div className="mt-1 grid gap-2 border-t-[1.5px] border-[#d3dfcd] pt-3">
-          <p className="text-[15px]">{money(state.unallocated)} USDC of yield belongs to no agent.</p>
-          <Button disabled={!!busy} working={busy === 'claim' && 'Sending…'} onClick={on.onClaim}>Send it to my wallet</Button>
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-3 border-t-[1.5px] border-[#d3dfcd] pt-4">
+          <p className="text-[15px]">
+            Unused yield
+            <b className="block font-semibold">{money(state.unallocated)} USDC</b>
+          </p>
+          <Button disabled={!!busy} working={busy === 'claim' && 'Sending…'} onClick={on.onClaim}>Send to wallet</Button>
         </div>
       )}
-      <p className="text-[15px] text-soft">Always use Deposit. Tokens sent straight to the vault address get stuck there.</p>
-      <p className="text-[15px] text-soft">Signed in as {short(wallet)}</p>
+    </>
+  )
+}
+
+type TransferProps = Pick<Props, 'funds' | 'busy' | 'onGetTokens' | 'onDeposit' | 'onWithdraw'> & { state: VaultState }
+
+/** Moves money between the wallet and the vault, one direction at a time. */
+function Transfer({ state, funds, busy, onGetTokens, onDeposit, onWithdraw }: TransferProps) {
+  const [direction, setDirection] = useState<'deposit' | 'withdraw'>('deposit')
+  const [text, setText] = useState('1,000')
+  const amount = parseAmount(text)
+  const isDeposit = direction === 'deposit'
+  const place = isDeposit ? 'wallet' : 'vault'
+  /** Null while the wallet's balance loads. */
+  const available = isDeposit ? (funds?.balance ?? null) : state.principal
+  const isTooMuch = !busy && !!amount && !!available && amount > available
+
+  const turn = (to: typeof direction) => {
+    if (to === direction) return
+    setDirection(to)
+    setText('')
+  }
+  const move = async () => {
+    const moved = await (isDeposit ? onDeposit : onWithdraw)(amount!)
+    if (moved) setText('')
+  }
+
+  return (
+    <>
+      <div role="group" aria-label="Deposit or withdraw" className="grid grid-cols-2 rounded-[0.9rem] bg-[#dbe6d6] p-1 font-semibold">
+        <Tab active={isDeposit} className="justify-center" onClick={() => turn('deposit')}>Deposit</Tab>
+        <Tab active={!isDeposit} className="justify-center" onClick={() => turn('withdraw')}>Withdraw</Tab>
+      </div>
+      <div className="rounded-2xl border-[1.5px] border-[#b9c8b8] bg-white px-4 py-3 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-gold">
+        <div className="flex items-baseline gap-3">
+          <input
+            id="amount"
+            aria-label="Amount in USDC"
+            aria-describedby="available"
+            aria-invalid={isTooMuch}
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="0"
+            className="w-full min-w-0 bg-transparent font-display text-4xl font-semibold outline-none placeholder:text-[#93a394]"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+          <span className="font-semibold" aria-hidden="true">USDC</span>
+        </div>
+        <p className="mt-1 flex flex-wrap justify-between gap-x-4 text-[15px] text-soft">
+          <span id="available" role="status" className={isTooMuch ? 'text-stop' : ''}>
+            {isTooMuch ? 'Only ' : `In your ${place}: `}
+            {available === null ? '…' : money(available)}
+            {isTooMuch && ` in your ${place}`}
+          </span>
+          <button type="button" className="font-semibold text-ink link disabled:opacity-50" disabled={!available} onClick={() => setText(plain(available!))}>
+            Max
+          </button>
+        </p>
+      </div>
+      {isDeposit && available === 0n ? (
+        <Button look="main" disabled={!!busy} working={busy === 'tokens' && 'Getting test USDC…'} onClick={onGetTokens}>Get 50,000 test USDC</Button>
+      ) : (
+        <Button
+          look="main"
+          disabled={!!busy || !amount || !available || isTooMuch}
+          working={busy === direction && (isDeposit ? 'Depositing…' : 'Withdrawing…')}
+          onClick={move}
+        >
+          {isDeposit ? 'Deposit' : 'Withdraw'}
+        </Button>
+      )}
     </>
   )
 }
