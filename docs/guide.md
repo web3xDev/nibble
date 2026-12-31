@@ -16,12 +16,12 @@ No code needed. Give this sentence to an agent that can run commands, such as Cl
 
 > Read https://…/skill.md and set up Nibble for me.
 
-[The file](../apps/web/public/skill.md) tells the agent how to use the [`nibble-agents`](../packages/nibble-agents) package. It makes its own account and sends you a link. You open the link, connect your wallet and approve its budget. The agent then finds your vault by itself. Its secret key never leaves its computer. `npx -y https://clever-enjoyment-production-1b29dbdc.up.railway.app/nibble-agents-0.1.2.tgz mcp` offers the same as MCP tools.
+[The file](../apps/web/public/skill.md) tells the agent how to use the [`nibble-sdk`](../packages/nibble-sdk) package. It makes its own account and sends you a link. You open the link, connect your wallet and approve its budget. The agent then finds your vault by itself. Its secret key never leaves its computer. `npx -y https://clever-enjoyment-production-1b29dbdc.up.railway.app/nibble-sdk-0.1.0.tgz mcp` offers the same as MCP tools.
 
 ## Install the SDK
 
 ```bash
-npm install https://clever-enjoyment-production-1b29dbdc.up.railway.app/nibble-agents-0.1.2.tgz
+npm install https://clever-enjoyment-production-1b29dbdc.up.railway.app/nibble-sdk-0.1.0.tgz
 ```
 
 Before you start, prepare the accounts:
@@ -34,7 +34,7 @@ Before you start, prepare the accounts:
 An agent gets a `fetch` that pays when it has to. For an agent in your own vault, **Connect** on its card fills this in for you:
 
 ```ts
-import { connectAgent } from 'nibble-agents'
+import { connectAgent } from 'nibble-sdk'
 
 const agent = connectAgent({ vault: 'C...' })
 const response = await agent.fetch('https://prices.example/v1/prices/BTC-USD')
@@ -65,7 +65,7 @@ const agent = connectAgent({
 A merchant charges for a response:
 
 ```ts
-import { Merchant, sqliteStore } from 'nibble-agents'
+import { Merchant, sqliteStore } from 'nibble-sdk'
 
 const merchant = new Merchant({
   secret: process.env.MERCHANT_SECRET!,
@@ -88,7 +88,7 @@ The secret key stays on your server. It signs the transactions that collect your
 An owner creates a vault and sets the rules:
 
 ```ts
-import { Vault, createVault, keypairSigner, toUnits } from 'nibble-agents'
+import { Vault, createVault, keypairSigner, toUnits } from 'nibble-sdk'
 
 const signer = keypairSigner(process.env.OWNER_SECRET!)
 const { value: address } = await createVault({ factory: 'C...', token: 'C...', strategy: 'C...', signer })
@@ -124,7 +124,7 @@ The disk at `/data` holds the testnet accounts of the demo. Without it, every ne
 - Withdrawals need free liquidity in the Blend pool. If everything is lent out, the owner has to wait.
 - A stolen agent key can spend that agent's budget at approved merchants, again every day as the limit renews, until the owner stops the agent or pauses the vault. Money already in a channel can still be spent after that. The XLM in the agent's own account is not protected at all.
 - The daily limit renews at midnight UTC, so an agent can spend two limits within minutes around it.
-- Without the `merchants` setting, a dishonest site can make an agent pay one of its approved merchants. The `nibble-agents` command works without it, and pays at most 0.01 per request unless told otherwise.
+- Without the `merchants` setting, a dishonest site can make an agent pay one of its approved merchants. The `nibble-sdk` command works without it, and pays at most 0.01 per request unless told otherwise.
 - When a merchant closes an idle channel, the unspent yield returns to the budget the next time the agent uses that merchant, or when anyone calls `reconcile`.
 - Tokens sent straight to a vault's address, instead of through `deposit`, are stuck there.
 - BLND rewards from Blend are not claimed.
