@@ -12,7 +12,7 @@ const COLUMNS = [
   },
   {
     title: 'Good to know',
-    links: [['Limits', `${GITHUB}#what-is-simulated-unfinished-or-limited`], ['Terms', TERMS], ['Privacy', PRIVACY], ['Apache 2.0 license', `${GITHUB}/blob/main/LICENSE`]],
+    links: [['Limits', `${GITHUB}#good-to-know`], ['Terms', TERMS], ['Privacy', PRIVACY], ['Apache 2.0 license', `${GITHUB}/blob/main/LICENSE`]],
   },
 ] as const
 
