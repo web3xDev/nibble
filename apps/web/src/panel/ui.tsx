@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 
-/** Dark for the main action, pale for the others, and pink for stopping something. */
+/** Dark for the one main action of a section or window, pale for the others, and pink for stopping something. */
 const LOOKS = {
   plain: '[--face:#dff0d6] [--edge:#a9cf9c] text-[#14522c]',
   main: '[--face:var(--color-forest)] [--edge:#14592f] text-white',
@@ -23,7 +23,7 @@ export function Button({ look = 'plain', className = '', working, disabled, chil
       {...props}
     >
       {working ? (
-        <span className="inline-flex items-center justify-center gap-2">
+        <span className="flex items-center justify-center gap-2">
           <Spinner className="size-4.5" />
           {working}
         </span>
@@ -83,7 +83,7 @@ export function Dialog({ title, wide, onClose, children }: { title: string; wide
 }
 
 /** A button that copies `text` and says so. */
-export function CopyButton({ text, label, onCopied }: { text: string; label: string; onCopied?: () => void }) {
+export function CopyButton({ text, label, look = 'main', onCopied }: { text: string; label: string; look?: ButtonProps['look']; onCopied?: () => void }) {
   const [copied, setCopied] = useState(false)
   const copy = async () => {
     await navigator.clipboard.writeText(text)
@@ -92,7 +92,7 @@ export function CopyButton({ text, label, onCopied }: { text: string; label: str
     setTimeout(() => setCopied(false), 2_000)
   }
   return (
-    <Button look="main" onClick={copy}>
+    <Button look={look} onClick={copy}>
       <span aria-live="polite">{copied ? 'Copied' : label}</span>
     </Button>
   )

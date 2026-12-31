@@ -86,7 +86,7 @@ export function AgentDialog({ agent, name: oldName = '', invited, freeBps, sugge
                   <b className="font-semibold">This is your agent’s secret key.</b> Put it in your agent’s .env file. You only see it once.
                 </p>
                 <code className="rounded-xl bg-white px-3 py-2 text-[13px] break-all">{envLine(created.secret)}</code>
-                <CopyButton text={envLine(created.secret)} label="Copy secret key" onCopied={() => setCopied(true)} />
+                <CopyButton text={envLine(created.secret)} look="plain" label="Copy secret key" onCopied={() => setCopied(true)} />
               </div>
             ) : (
               <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
