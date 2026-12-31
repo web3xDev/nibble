@@ -4,7 +4,6 @@ import { CopyLine } from '../shared/CopyLine.tsx'
 import { Acorn, Pet } from '../shared/Pet.tsx'
 import { Sentence } from '../shared/Sentence.tsx'
 import { Snippet } from '../shared/Snippet.tsx'
-import { Step } from '../shared/Step.tsx'
 import { Stall } from '../shared/Stall.tsx'
 import { GUIDE } from '../shared/links.ts'
 
@@ -26,7 +25,6 @@ const EXAMPLES = [
     hop: 'animate-throw',
     how: (
       <div className="p-4 pb-6 sm:p-6">
-        <p className="font-semibold">Paste this into Claude Code or a similar agent</p>
         <Sentence />
         <p className="mt-5 text-[15px] text-soft">
           Coding your own agent? <a href={`${GUIDE}#code-an-agent-that-pays`} className="font-semibold text-ink link">Use the SDK</a>
@@ -96,6 +94,15 @@ export function Code() {
         </div>
       </div>
     </div>
+  )
+}
+
+function Step({ number, children }: { number: number; children: string }) {
+  return (
+    <p className="flex items-center gap-2.5 font-semibold">
+      <span className="grid size-7 place-items-center rounded-full bg-forest text-sm text-white">{number}</span>
+      {children}
+    </p>
   )
 }
 

@@ -26,12 +26,12 @@ npm install https://clever-enjoyment-production-1b29dbdc.up.railway.app/nibble-a
 
 Before you start, prepare the accounts:
 
-- **Owner, agent and merchant** each need a funded Stellar account with some XLM for transaction fees. On testnet, [Friendbot](https://developers.stellar.org/docs/tools/lab/account) funds one for free. Give the agent only a little. When you add an agent in the app, it makes this account for you.
+- **Owner, agent and merchant** each need a funded Stellar account with some XLM for transaction fees. On testnet, [Friendbot](https://developers.stellar.org/docs/tools/lab/account) funds one for free. Give the agent only a little. When you add an agent in the app, **Create one for me** makes its account for you.
 - **Owner and merchant** also need a trustline to the vault's token, usually USDC. The agent never holds the token, so it needs none.
 
 ## Code an agent that pays
 
-An agent gets a `fetch` that pays when it has to. When you add an agent in the app with **My own code**, it fills this in for you:
+An agent gets a `fetch` that pays when it has to. For a vault you opened in the app, **Connect your agent** fills this in for you:
 
 ```ts
 import { connectAgent, sqliteStore } from 'nibble-agents'
