@@ -211,7 +211,7 @@ export function App() {
     // The new agent could be among those that are put away.
     if (isNew) setShowAll(true)
     const task = isNew
-      ? { id: 'add', task: `Add ${name || 'the agent'}`, done: `${name || 'The agent'} can now spend yield`, failed: 'Agent not added' }
+      ? { id: 'add', task: `Add ${name || 'the agent'}`, done: `${name || 'The agent'} ${paused ? 'is added, but still stopped' : 'can now spend yield'}`, failed: 'Agent not added' }
       : { id: `${address} edit`, task: `Change ${name || 'the agent'}`, done: 'Saved', failed: 'Not saved' }
     void act(task, () =>
       isNew ? vault!.addAgent(address, rules) : vault!.updateAgent(address, rules),
@@ -227,6 +227,13 @@ export function App() {
     if (showAll) agentList.current?.scrollIntoView()
   }
   const paused = snapshot?.paused ?? false
+  /** Who wakes up once the vault starts again. An agent that was stopped alone does not. */
+  const waking = agents.filter(({ active }) => active)
+  const startedText =
+    waking.length === 0 ? 'Your vault is started again'
+    : waking.length === agents.length ? 'Your agents can spend again'
+    : waking.length === 1 ? `${nameOf(waking[0]!.address)} can spend again`
+    : `${waking.length} agents can spend again`
   const price = demo?.merchant.price ?? DEFAULT_PRICE
   const ours = sales.filter((sale) => agents.some((agent) => agent.address === sale.agent))
   const status = (agent: AgentRecord) =>
@@ -296,10 +303,18 @@ export function App() {
       </header>
 
       {paused ? (
-        <Banner text={<><b className="font-semibold">All agents are stopped.</b> You can still withdraw your money.</>}>
+        <Banner
+          text={
+            agents.length > 0 ? (
+              <><b className="font-semibold">All agents are stopped.</b> You can still withdraw your money.</>
+            ) : (
+              <><b className="font-semibold">Your vault is stopped.</b> Start it again before you add an agent.</>
+            )
+          }
+        >
           {owned && (
-            <Button look="main" disabled={busy} working={running === 'startAll' && 'Starting…'} onClick={() => act({ id: 'startAll', task: 'Start your agents', done: 'Your agents can spend again', failed: 'Not started' }, () => vault!.unpause())}>
-              Start them again
+            <Button look="main" disabled={busy} working={running === 'startAll' && 'Starting…'} onClick={() => act({ id: 'startAll', task: agents.length > 0 ? 'Start your agents' : 'Start your vault', done: startedText, failed: 'Not started' }, () => vault!.unpause())}>
+              {agents.length > 0 ? 'Start them again' : 'Start it again'}
             </Button>
           )}
         </Banner>
