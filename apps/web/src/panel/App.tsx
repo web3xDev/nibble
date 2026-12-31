@@ -2,7 +2,7 @@ import { ContractError, Vault, VaultErrorCode, createVault, testnet, type AgentR
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { AgentCard } from './AgentCard.tsx'
 import { AgentDialog, type AgentForm } from './AgentDialog.tsx'
-import { CodeDialog } from './CodeDialog.tsx'
+import { ChooseDialog, ClaudeDialog, CodeDialog } from './ConnectDialogs.tsx'
 import { MoreAgents, shownAgents } from './MoreAgents.tsx'
 import { Progress, type Notice, type Phase } from './Progress.tsx'
 import { Payments } from './Payments.tsx'
@@ -20,7 +20,7 @@ import { fineMoney, money, nearLimit, requests, short, statusOf, usedPercent } f
 import { saveName, savedName } from './names.ts'
 import { invitedAgent, forgetInvitation } from './invitation.ts'
 import { useVault, type Snapshot } from './vault.ts'
-import { connect, disconnect, findVault, getTestTokens, loadFunds, reconnect, rememberVault, wasConnected, type Funds } from './wallet.ts'
+import { connect, createAgentAccount, disconnect, findVault, getTestTokens, loadFunds, reconnect, rememberVault, wasConnected, type Funds } from './wallet.ts'
 
 const DEFAULT_PRICE = '0.001'
 const REFRESH_MS = 5_000
@@ -35,7 +35,8 @@ type Task = {
   /** Title for when it did not work. The reason goes below it. */
   failed: string
 }
-type Open = { type: 'stop'; agent: AgentRecord } | { type: 'stopAll' } | { type: 'add' } | { type: 'code' } | { type: 'edit'; agent: AgentRecord } | null
+type NewKey = { address: string; secret: string }
+type Open = { type: 'stop'; agent: AgentRecord } | { type: 'stopAll' } | { type: 'choose' } | { type: 'claude' } | { type: 'add' } | { type: 'code'; agent: string; secret?: string } | { type: 'edit'; agent: AgentRecord } | null
 
 /** Tells the notice on screen when the wallet asks, and when it has answered. */
 function showingPhases(signer: Signer, update: Dispatch<SetStateAction<Notice | null>>): Signer {
@@ -66,6 +67,8 @@ export function App() {
   const [showAll, setShowAll] = useState(false)
   /** An agent that asks to be added, from the link it gave its owner. */
   const [invited, setInvited] = useState(invitedAgent)
+  /** Made for an agent that is not in the vault yet. Kept when adding fails, because it may still arrive. */
+  const [newKey, setNewKey] = useState<NewKey | null>(null)
   const agentList = useRef<HTMLElement>(null)
 
   const address = watching === 'mine' ? mine : demo?.vault
@@ -155,6 +158,16 @@ export function App() {
     } else if (invited && canAdd) setOpen({ type: 'add' })
   }, [invited, isAdded, canAdd])
 
+  // Its owner needs the key as soon as the agent is there, however long that took.
+  useEffect(() => {
+    if (!newKey || !snapshot?.agents.some((agent) => agent.address === newKey.address)) return
+    setOpen({ type: 'code', agent: newKey.address, secret: newKey.secret })
+    setNewKey(null)
+  }, [newKey, snapshot])
+  // Claude Code was added from its link, in another tab.
+  const count = snapshot?.agents.length
+  useEffect(() => setOpen((open) => (open?.type === 'claude' ? null : open)), [count])
+
   const showMine = () => {
     if (!signer && !returning) return void connectWallet()
     setWatching('mine')
@@ -206,16 +219,23 @@ export function App() {
       }
       return last
     })
+  const keyForNew = async () => {
+    if (newKey) return newKey
+    const made = await createAgentAccount()
+    setNewKey(made)
+    return made
+  }
   const saveAgent = ({ address, name, rules }: AgentForm, isNew: boolean) => {
-    saveName(address, name)
     // The new agent could be among those that are put away.
     if (isNew) setShowAll(true)
     const task = isNew
       ? { id: 'add', task: `Add ${name || 'the agent'}`, done: `${name || 'The agent'} ${paused ? 'is added, but still stopped' : 'can now spend yield'}`, failed: 'Agent not added' }
       : { id: `${address} edit`, task: `Change ${name || 'the agent'}`, done: 'Saved', failed: 'Not saved' }
-    void act(task, () =>
-      isNew ? vault!.addAgent(address, rules) : vault!.updateAgent(address, rules),
-    )
+    void act(task, async () => {
+      const agent = address ?? (await keyForNew()).address
+      saveName(agent, name)
+      return isNew ? vault!.addAgent(agent, rules) : vault!.updateAgent(agent, rules)
+    })
   }
 
   // The contract sorts by address. Show the demo's agents in their own order.
@@ -342,13 +362,12 @@ export function App() {
             <h2 className="mr-auto text-[26px]">{isNew || (owned && snapshot && agents.length === 0) ? 'How to start' : isDemo ? 'Demo agents' : owned || watching === 'mine' ? 'Your agents' : 'Agents'}</h2>
             {owned && (
               <>
-                {/* Before the first agent, the steps below hold these buttons. */}
+                {/* Before the first agent, the steps below hold this button. */}
                 {agents.length > 0 && (
-                  <Button look="main" disabled={busy || freeBps < 100} working={running === 'add' && 'Adding…'} title={freeBps < 100 ? 'The agents already share all of the yield' : undefined} onClick={() => setOpen({ type: 'add' })}>
+                  <Button look="main" disabled={busy || freeBps < 100} working={running === 'add' && 'Adding…'} title={freeBps < 100 ? 'The agents already share all of the yield' : undefined} onClick={() => setOpen({ type: 'choose' })}>
                     Add agent
                   </Button>
                 )}
-                {demo && agents.length > 0 && <Button onClick={() => setOpen({ type: 'code' })}>Connect your agent</Button>}
                 {agents.length > 0 && !paused && <Button look="stop" disabled={busy} working={running === 'stopAll' && 'Stopping…'} onClick={() => setOpen({ type: 'stopAll' })}>Stop all</Button>}
               </>
             )}
@@ -391,15 +410,7 @@ export function App() {
           ) : owned ? (
             <Steps current={snapshot?.state.principal ? 3 : 2}>
               {snapshot?.state.principal ? (
-                <>
-                  <Button look="main" disabled={busy} working={running === 'add' && 'Adding…'} onClick={() => setOpen({ type: 'add' })}>Add agent</Button>
-                  {demo && (
-                    <p className="mt-3 text-[15px]">
-                      Using Claude Code?{' '}
-                      <button type="button" className="font-semibold link" onClick={() => setOpen({ type: 'code' })}>Let it set itself up</button>
-                    </p>
-                  )}
-                </>
+                <Button look="main" disabled={busy} working={running === 'add' && 'Adding…'} onClick={() => setOpen({ type: 'choose' })}>Add agent</Button>
               ) : (
                 <Button look="main" onClick={chooseAmount}>Choose an amount</Button>
               )}
@@ -456,16 +467,19 @@ export function App() {
           No agent can take yield until you start them again. Small amounts already set aside with a merchant can still be spent. You can still withdraw your money.
         </Confirm>
       )}
-      {open?.type === 'code' && address && demo && <CodeDialog vault={address} merchant={demo.merchant} onClose={() => setOpen(null)} />}
+      {open?.type === 'choose' && <ChooseDialog onClaude={() => setOpen({ type: 'claude' })} onCode={() => setOpen({ type: 'add' })} onClose={() => setOpen(null)} />}
+      {open?.type === 'claude' && <ClaudeDialog onBack={() => setOpen({ type: 'choose' })} onClose={() => setOpen(null)} />}
+      {open?.type === 'code' && address && <CodeDialog name={nameOf(open.agent)} secret={open.secret} vault={address} merchant={demo?.merchant} onClose={() => setOpen(null)} />}
       {(open?.type === 'add' || open?.type === 'edit') && (
         <AgentDialog
           {...(open.type === 'edit'
             ? {
                 agent: open.agent,
                 name: savedName(open.agent.address) ?? '',
+                onShowCode: () => setOpen({ type: 'code', agent: open.agent.address }),
                 onRemove: () => act({ id: `${open.agent.address} remove`, task: `Remove ${nameOf(open.agent.address)}`, done: 'Removed. Its unspent yield is yours', failed: 'Not removed' }, () => vault!.removeAgent(open.agent.address)),
               }
-            : { invited: invited ?? undefined })}
+            : { invited: invited ?? undefined, onBack: invited ? undefined : () => setOpen({ type: 'choose' }) })}
           freeBps={freeBps}
           suggestedMerchant={demo?.merchant.address}
           onSave={(form) => saveAgent(form, open.type === 'add')}
