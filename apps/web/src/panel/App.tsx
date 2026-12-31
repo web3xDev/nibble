@@ -423,13 +423,8 @@ export function App() {
       <Progress notice={notice} onClose={() => setNotice(null)} />
 
       {open?.type === 'stop' && (
-        <Confirm
-          title={paused ? `Keep ${nameOf(open.agent.address)} stopped?` : `Stop ${nameOf(open.agent.address)}?`}
-          action={paused ? 'Keep stopped' : 'Stop'}
-          onClose={() => setOpen(null)}
-          onConfirm={() => stopAgent(open.agent)}
-        >
-          {paused ? 'It stays stopped when you start the others again.' : 'It cannot take any more yield from the vault.'}
+        <Confirm title={`Stop ${nameOf(open.agent.address)}?`} action="Stop" onClose={() => setOpen(null)} onConfirm={() => stopAgent(open.agent)}>
+          It cannot take any more yield from the vault.
           {open.agent.openChannels > 0 && ' Your wallet asks a second time to call back what it set aside with a merchant. Until the merchant has collected, up to 5 minutes, that small amount can still be spent.'}
         </Confirm>
       )}
