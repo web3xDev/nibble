@@ -298,7 +298,7 @@ export function App() {
       {paused ? (
         <Banner text={<><b className="font-semibold">All agents are stopped.</b> You can still withdraw your money.</>}>
           {owned && (
-            <Button disabled={busy} working={running === 'startAll' && 'Starting…'} onClick={() => act({ id: 'startAll', task: 'Start your agents', done: 'Your agents can spend again', failed: 'Not started' }, () => vault!.unpause())}>
+            <Button look="main" disabled={busy} working={running === 'startAll' && 'Starting…'} onClick={() => act({ id: 'startAll', task: 'Start your agents', done: 'Your agents can spend again', failed: 'Not started' }, () => vault!.unpause())}>
               Start them again
             </Button>
           )}
@@ -327,10 +327,13 @@ export function App() {
             <h2 className="mr-auto text-[26px]">{isNew ? 'How to start' : isDemo ? 'Demo agents' : owned || watching === 'mine' ? 'Your agents' : 'Agents'}</h2>
             {owned && (
               <>
+                {/* Before the first agent, the steps below hold this button. */}
+                {agents.length > 0 && (
+                  <Button look="main" disabled={busy || freeBps < 100} working={running === 'add' && 'Adding…'} title={freeBps < 100 ? 'The agents already share all of the yield' : undefined} onClick={() => setOpen({ type: 'add' })}>
+                    Add agent
+                  </Button>
+                )}
                 {demo && <Button onClick={() => setOpen({ type: 'code' })}>Connect your agent</Button>}
-                <Button disabled={busy || freeBps < 100} working={running === 'add' && 'Adding…'} title={freeBps < 100 ? 'The agents already share all of the yield' : undefined} onClick={() => setOpen({ type: 'add' })}>
-                  Add agent
-                </Button>
                 {agents.length > 0 && !paused && <Button look="stop" disabled={busy} working={running === 'stopAll' && 'Stopping…'} onClick={() => setOpen({ type: 'stopAll' })}>Stop all</Button>}
               </>
             )}
@@ -358,6 +361,7 @@ export function App() {
                     owned
                       ? {
                           busy,
+                          allStopped: paused,
                           doing: running?.startsWith(agent.address) ? running.split(' ')[1] : undefined,
                           onStop: () => setOpen({ type: 'stop', agent }),
                           onStart: () => act({ id: `${agent.address} start`, task: `Start ${nameOf(agent.address)}`, done: `${nameOf(agent.address)} can spend again`, failed: 'Not started' }, () => vault!.updateAgent(agent.address, { ...agent, active: true })),
@@ -419,8 +423,13 @@ export function App() {
       <Progress notice={notice} onClose={() => setNotice(null)} />
 
       {open?.type === 'stop' && (
-        <Confirm title={`Stop ${nameOf(open.agent.address)}?`} action="Stop" onClose={() => setOpen(null)} onConfirm={() => stopAgent(open.agent)}>
-          It cannot take any more yield from the vault.
+        <Confirm
+          title={paused ? `Keep ${nameOf(open.agent.address)} stopped?` : `Stop ${nameOf(open.agent.address)}?`}
+          action={paused ? 'Keep stopped' : 'Stop'}
+          onClose={() => setOpen(null)}
+          onConfirm={() => stopAgent(open.agent)}
+        >
+          {paused ? 'It stays stopped when you start the others again.' : 'It cannot take any more yield from the vault.'}
           {open.agent.openChannels > 0 && ' Your wallet asks a second time to call back what it set aside with a merchant. Until the merchant has collected, up to 5 minutes, that small amount can still be spent.'}
         </Confirm>
       )}

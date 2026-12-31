@@ -36,7 +36,7 @@ export function CodeDialog({ vault, merchant, onClose }: Props) {
       </p>
       <Snippet code={code} className="mt-2 mb-4 max-h-[32vh] rounded-2xl p-4 text-[13px]" />
       <div className="grid grid-cols-2 gap-2.5">
-        <CopyButton text={code} label="Copy code" />
+        <CopyButton look="plain" text={code} label="Copy code" />
         <Button onClick={onClose}>Close</Button>
       </div>
     </Dialog>
