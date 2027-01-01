@@ -64,6 +64,8 @@ test('a refused payment does not reach the live feed', async () => {
 test('a settlement counts the payments that one transaction collected', () => {
   const closed = { type: 'closed', channel: 'C', key: 'G', collected: '0.025', hash: 'abc' } as const
   assert.deepEqual(settlementOf(closed, 7), { type: 'settled', agent: 'G', collected: '0.025', payments: 25, hash: 'abc', at: 7 })
+  assert.equal(settlementOf({ ...closed, type: 'collected' }, 7)?.payments, 25)
+  assert.equal(settlementOf({ ...closed, collected: '0' }, 7), null)
   // Without a transaction of ours there is nothing to show.
   assert.equal(settlementOf({ ...closed, hash: null }, 7), null)
   assert.equal(settlementOf({ type: 'paid', channel: 'C', key: 'G', amount: '0.001', total: '0.001' }, 7), null)

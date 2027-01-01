@@ -1,4 +1,4 @@
-import { toUnits } from '@nibble/core/units'
+import { fromUnits, toUnits } from '@nibble/core/units'
 import { Merchant, type MerchantEvent, type MerchantOptions } from '@nibble/merchant'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
@@ -7,6 +7,10 @@ import { spotPrice } from './coinbase.ts'
 
 export const PAIRS = ['BTC-USD', 'ETH-USD', 'XLM-USD'] as const
 export const PRICE = '0.001'
+
+/** An agent's payments are collected after this many, or once it has not paid for three minutes. */
+const PAYMENTS_PER_COLLECTION = 25n
+const IDLE_MS = 180_000
 
 /** Sales that someone who opens the live feed sees right away. */
 const RECENT_SALES = 20
@@ -22,13 +26,15 @@ const SETTLEMENTS_KEY = 'nibble:prices:settlements'
 const RECENT_SETTLEMENTS = 20
 
 export function settlementOf(event: MerchantEvent, at: number): Settlement | null {
-  if (event.type !== 'closed' || !event.hash) return null
+  if ((event.type !== 'closed' && event.type !== 'collected') || !event.hash) return null
   const payments = Number(toUnits(event.collected) / toUnits(PRICE))
+  // A channel can also close after everything was collected.
+  if (payments === 0) return null
   return { type: 'settled', agent: event.key, collected: event.collected, payments, hash: event.hash, at }
 }
 
 /** Sells live crypto prices, one payment per quote. */
-export function createPriceService(options: Omit<MerchantOptions, 'onEvent' | 'closePath'>) {
+export function createPriceService(options: Omit<MerchantOptions, 'onEvent' | 'closePath' | 'idleMs' | 'collectAt'>) {
   const listeners = new Set<(event: FeedEvent) => void>()
   const sales: Sale[] = []
   let sold = 0
@@ -36,6 +42,8 @@ export function createPriceService(options: Omit<MerchantOptions, 'onEvent' | 'c
   const merchant = new Merchant({
     ...options,
     closePath: '/channels/close',
+    idleMs: IDLE_MS,
+    collectAt: fromUnits(toUnits(PRICE) * PAYMENTS_PER_COLLECTION),
     onEvent: (event) => {
       emit(event)
       const settlement = settlementOf(event, Date.now())

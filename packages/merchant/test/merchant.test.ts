@@ -4,7 +4,7 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, beforeEach, test } from 'node:test'
-import { closeRequestMessage } from '@nibble/core'
+import { closeRequestMessage, toUnits } from '@nibble/core'
 import { sqliteStore, type Store } from '@nibble/core/store'
 import { Mppx, stellar } from '@stellar/mpp/channel/client'
 import { Keypair } from '@stellar/stellar-sdk'
@@ -346,6 +346,89 @@ test('paying keeps a channel from becoming idle', async () => {
     Date.now = realNow
   }
   assert.equal(chain.channels.get(agent.channel)!.withdrawn, 0n)
+})
+
+test('money is collected as soon as enough is owed, and the channel stays open', async () => {
+  const events: unknown[] = []
+  merchant = openShop({
+    collectAt: '0.003',
+    onEvent: (event) => (event.type === 'collected' || event.type === 'closed') && events.push([event.type, event.collected]),
+  })
+  const agent = customer()
+  const state = chain.channels.get(agent.channel)!
+  await pay(agent)
+  await pay(agent)
+  await merchant.watch()
+  assert.equal(state.withdrawn, 0n)
+  for (let i = 0; i < 5; i++) assert.equal((await pay(agent)).paid, true)
+  await merchant.watch()
+  assert.equal(state.closesAt, undefined)
+  const [open] = await merchant.channels()
+  assert.equal(toUnits(open!.collected), state.withdrawn)
+  assert.ok(toUnits(open!.signed) - state.withdrawn < 3n * UNITS)
+
+  await askToClose(agent)
+  assert.equal(state.withdrawn, 7n * UNITS)
+  const reported = (events as [string, string][]).reduce((sum, [, collected]) => sum + toUnits(collected), 0n)
+  assert.equal(reported, 7n * UNITS, 'every payment is reported once')
+})
+
+test('collecting that failed is tried again, also after a restart', async () => {
+  merchant = openShop({ collectAt: '0.001' })
+  const agent = customer()
+  const state = chain.channels.get(agent.channel)!
+  chain.failOnLedger = true
+  await pay(agent)
+  await merchant.watch().catch(() => {})
+  assert.equal(state.withdrawn, 0n)
+  chain.failOnLedger = false
+  merchant = openShop({ collectAt: '0.001' })
+  await merchant.start()
+  merchant.stop()
+  await merchant.watch()
+  assert.equal(state.withdrawn, UNITS)
+  const sent = chain.sent.length
+  await merchant.watch()
+  assert.equal(chain.sent.length, sent, 'nothing is owed any more')
+})
+
+test('collecting that fails does not send a transaction for every payment', async () => {
+  merchant = openShop({ collectAt: '0.001' })
+  const agent = customer()
+  chain.failOnLedger = true
+  const before = chain.sent.length
+  for (let i = 0; i < 4; i++) {
+    await pay(agent)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+  }
+  await merchant.watch()
+  assert.equal(chain.sent.length, before + 1)
+})
+
+test('what was collected before a restart is not reported again', async () => {
+  const agent = customer()
+  await pay(agent)
+  await pay(agent)
+  const state = chain.channels.get(agent.channel)!
+  const collected: string[] = []
+  merchant = openShop({ collectAt: '0.002', onEvent: (event) => event.type === 'collected' && collected.push(event.collected) })
+  await merchant.start()
+  merchant.stop()
+  // The transaction of the process before this one arrives late.
+  Object.assign(state, { withdrawn: 2n * UNITS, balance: state.balance - 2n * UNITS })
+  await merchant.watch()
+  assert.deepEqual(collected, [])
+})
+
+test('a channel whose payments were all collected can still be closed', async () => {
+  merchant = openShop({ collectAt: '0.001' })
+  const agent = customer()
+  await pay(agent)
+  await merchant.watch()
+  const response = await askToClose(agent)
+  assert.notEqual(((await response.json()) as { hash: string | null }).hash, null)
+  assert.equal(chain.channels.get(agent.channel)!.closesAt, LEDGER)
+  assert.equal(chain.channels.get(agent.channel)!.withdrawn, UNITS)
 })
 
 test('payments do not wait for the chain', async () => {
