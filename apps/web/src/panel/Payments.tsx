@@ -1,98 +1,121 @@
 import type { Sale, Settlement } from '@nibble/prices'
 import { useEffect, useState } from 'react'
-import { saleKey } from './demo.ts'
+import { waitingPayments, type Channel } from './demo.ts'
 import { explorer } from './deployment.ts'
 import { ago } from './format.ts'
-import { BACKDROP, Pet, type Kind } from '../shared/Pet.tsx'
-import { Stall } from '../shared/Stall.tsx'
+import { Acorn, BACKDROP, Pet, type Kind } from '../shared/Pet.tsx'
 
 const SHOWN = 6
-/** Every row is equally high, however long a name is, so that nothing below the list moves. */
-const ROW = 'grid h-24 grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-3 border-t-[1.5px] border-line sm:h-17'
+/** More do not fit in a row. The demo's agents have their payments collected after as many. */
+const ACORNS = 25
+/** Every row is equally high, so that nothing below the list moves. */
+const ROW = 'flex h-37 items-center gap-3 border-t-[1.5px] border-line sm:h-28 sm:gap-4'
 
 type Props = {
+  agents: string[]
   sales: Sale[]
-  /** The latest one. */
-  settlement?: Settlement
-  hasAgents: boolean
+  settlements: Settlement[]
+  /** Null until the merchant has answered. */
+  channels: Channel[] | null
   /** It is not known yet whether there are payments. */
   isLoading: boolean
   connected: boolean
   merchant: string
+  price: string
   describe: (agent: string) => { name: string; kind: Kind }
 }
 
-export function Payments({ sales, settlement, hasAgents, isLoading, connected, merchant, describe }: Props) {
+export function Payments({ agents, sales, settlements, channels, isLoading: isWaiting, connected, merchant, price, describe }: Props) {
   const [now, setNow] = useState(Date.now())
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1_000)
     return () => clearInterval(timer)
   }, [])
 
+  const isLoading = isWaiting || channels === null
+  const rows = agents
+    .map((agent) => ({
+      agent,
+      sale: sales.find((sale) => sale.agent === agent),
+      settlement: settlements.find((settlement) => settlement.agent === agent),
+      waiting: waitingPayments(channels ?? [], agent, price),
+    }))
+    .filter(({ sale, settlement, waiting }) => sale || settlement || waiting > 0)
+    .slice(0, SHOWN)
+
   return (
     <section>
-      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4">
+      <div className="mb-4">
         <h2 className="text-[26px]">Live payments</h2>
-        <span className="text-[15px] text-soft">{connected ? 'Straight from the merchant' : 'Connecting to the merchant…'}</span>
+        <p className="mt-1 text-soft">
+          {connected || isLoading
+            ? `Each acorn is a payment of ${price} USDC. An agent’s acorns are collected together, in one Stellar transaction.`
+            : 'Connecting to the merchant…'}
+        </p>
       </div>
-      {settlement && <Settled settlement={settlement} now={now} />}
-      {sales.length === 0 && !isLoading ? (
+      {isLoading ? (
+        <ul aria-hidden="true">
+          {Array.from({ length: Math.min(SHOWN, agents.length || 3) }, (_, i) => (
+            <li key={i} className={ROW}>
+              <div className="size-14 rounded-2xl bg-meadow sm:size-16" />
+              <div className="h-3.5 w-3/5 rounded-full bg-meadow" />
+            </li>
+          ))}
+        </ul>
+      ) : rows.length === 0 ? (
         <p className="border-t-[1.5px] border-line py-6 text-soft">
-          No payments yet. {hasAgents ? `They show up here as soon as an agent pays ${merchant}.` : 'Add an agent first.'}
+          No payments yet. {agents.length > 0 ? `They show up here as soon as an agent pays ${merchant}.` : 'Add an agent first.'}
         </p>
       ) : (
         <ul>
-          {sales.slice(0, SHOWN).map((sale) => {
-            const { name, kind } = describe(sale.agent)
+          {rows.map(({ agent, sale, settlement, waiting }) => {
+            const { name, kind } = describe(agent)
+            // The merchant stops counting a channel once it starts to collect.
+            const isCollecting = waiting === 0 && sale !== undefined && sale.at > (settlement?.at ?? 0)
             return (
-              <li
-                key={saleKey(sale)}
-                className={`${ROW} animate-arrive`}
-              >
-                <div className={`size-11 overflow-hidden rounded-2xl ${BACKDROP[kind]}`}>
-                  <Pet kind={kind} className="mx-auto mt-0.5 w-10" />
+              <li key={agent} className={ROW}>
+                <div className={`size-14 shrink-0 overflow-hidden rounded-2xl sm:size-16 ${BACKDROP[kind]}`}>
+                  <Pet kind={kind} className="mx-auto mt-0.5 w-[90%]" />
                 </div>
-                <div>
-                  <span className="line-clamp-2">
-                    <b className="font-semibold">{name}</b> bought the <span className="whitespace-nowrap">{sale.item}</span> price
-                  </span>
-                  <small className="block text-sm text-soft">from {merchant}</small>
-                </div>
-                <div className="text-right font-semibold">
-                  {sale.price} USDC
-                  <small className="block text-sm font-normal text-soft">{ago(sale.at, now)}</small>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="line-clamp-2 sm:line-clamp-1">
+                      <b className="font-semibold">{name}</b>
+                      {sale && ` bought the ${sale.item} price`}
+                    </span>
+                    {sale && <small className="shrink-0 text-sm text-soft">{ago(sale.at, now)}</small>}
+                  </div>
+                  <div className="my-1.5 flex h-6 items-center justify-between gap-3">
+                    <Acorns waiting={waiting} />
+                    <b className="shrink-0 text-[15px] font-semibold">{isCollecting ? 'Collecting…' : `${waiting} ${waiting === 1 ? 'payment' : 'payments'}`}</b>
+                  </div>
+                  <small className="block text-sm text-soft">
+                    {settlement ? (
+                      <>
+                        Last collected: {settlement.payments} {settlement.payments === 1 ? 'payment' : 'payments'}, {ago(settlement.at, now)}.{' '}
+                        <a href={explorer('tx', settlement.hash)} target="_blank" rel="noreferrer" className="font-semibold whitespace-nowrap text-ink link">See transaction</a>
+                      </>
+                    ) : 'Nothing collected yet'}
+                  </small>
                 </div>
               </li>
             )
           })}
-          {isLoading && Array.from({ length: Math.max(0, SHOWN - sales.length) }, (_, i) => (
-            <li key={i} className={ROW} aria-hidden="true">
-              <div className="size-11 rounded-2xl bg-meadow" />
-              <div className="h-3.5 w-3/5 rounded-full bg-meadow" />
-              <div className="h-3.5 w-20 rounded-full bg-meadow" />
-            </li>
-          ))}
         </ul>
       )}
     </section>
   )
 }
 
-function Settled({ settlement: { collected, payments, hash, at }, now }: { settlement: Settlement; now: number }) {
+/** One for each signed payment, and pale ones for those to come. */
+function Acorns({ waiting }: { waiting: number }) {
   return (
-    <div className="mb-4 flex items-center gap-3.5 rounded-[1.25rem] bg-meadow px-4 py-3.5">
-      <svg viewBox="-10 2 136 156" className="h-11 shrink-0" aria-hidden="true">
-        <Stall />
-      </svg>
-      <div className="flex flex-1 flex-wrap items-center justify-between gap-x-4">
-        <div>
-          <b className="font-semibold">Settled on Stellar: {collected} USDC</b>
-          <small className="block text-sm text-soft">
-            {payments} {payments === 1 ? 'payment' : 'payments'} in one transaction, {ago(at, now)}
-          </small>
-        </div>
-        <a href={explorer('tx', hash)} target="_blank" rel="noreferrer" className="font-semibold link">See transaction</a>
-      </div>
+    <div className="flex min-w-0 flex-1 gap-[2px] sm:gap-[3px]" aria-hidden="true">
+      {Array.from({ length: ACORNS }, (_, i) => (
+        <svg key={`${i} ${i < waiting}`} viewBox="-12 -16 24 36" className={`max-h-6 min-w-0 flex-[0_1_1rem] ${i < waiting ? 'animate-arrive' : 'opacity-15 grayscale'}`}>
+          <Acorn />
+        </svg>
+      ))}
     </div>
   )
 }

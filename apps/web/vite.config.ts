@@ -9,5 +9,5 @@ export default defineConfig({
   // Separate pages, so visitors only load wallets when they open the panel.
   build: { rolldownOptions: { input: ['index.html', 'app/index.html', 'terms/index.html', 'privacy/index.html'] } },
   // `npm run panel` serves the demo and its payment feed.
-  server: { proxy: { '/demo': live, '/events': live } },
+  server: { proxy: { '/demo': live, '/events': live, '/channels': live } },
 })

@@ -1,3 +1,4 @@
+import { toUnits } from '@nibble/core/units'
 import type { Sale, Settlement } from '@nibble/prices'
 import { useEffect, useState } from 'react'
 
@@ -7,6 +8,9 @@ export type Demo = {
   agents: { name: string; address: string }[]
   merchant: { name: string; address: string; price: string }
 }
+
+/** A payment channel that the merchant has not collected from yet. */
+export type Channel = { channel: string; key: string; signed: string }
 
 const MAX_SALES = 200
 
@@ -35,15 +39,29 @@ export function useDemo(): { demo: Demo | null; failed: boolean } {
 
 export const saleKey = (sale: Sale) => `${sale.at}-${sale.id}`
 
+/** How many signed payments of an agent are not collected yet. */
+export function waitingPayments(channels: Channel[], agent: string, price: string): number {
+  return channels
+    .filter(({ key }) => key === agent)
+    .reduce((sum, { signed }) => sum + Number(toUnits(signed) / toUnits(price)), 0)
+}
+
 /** Payments as the merchant accepts them, newest first. They never appear on-chain one by one, only when the merchant settles. */
-export function useSales(): { sales: Sale[]; settlements: Settlement[]; connected: boolean } {
+export function useSales(): { sales: Sale[]; settlements: Settlement[]; channels: Channel[] | null; connected: boolean } {
   const [sales, setSales] = useState<Sale[]>([])
   const [settlements, setSettlements] = useState<Settlement[]>([])
+  const [channels, setChannels] = useState<Channel[] | null>(null)
   const [connected, setConnected] = useState(false)
   useEffect(() => {
     const events = new EventSource('/events')
     // The merchant first repeats its latest sales and then sends a ping.
     events.addEventListener('ping', () => setConnected(true))
+    const loadChannels = async () => {
+      const response = await fetch('/channels').catch(() => null)
+      if (response?.ok) setChannels((await response.json()) as Channel[])
+    }
+    // These arrive as they happen and are not repeated. The regular ping makes up for a request that failed.
+    for (const type of ['ping', 'opened', 'paid', 'closed']) events.addEventListener(type, () => void loadChannels())
     events.onerror = () => setConnected(false)
     events.addEventListener('sale', ({ data }: MessageEvent<string>) => {
       const sale = JSON.parse(data) as Sale
@@ -60,5 +78,5 @@ export function useSales(): { sales: Sale[]; settlements: Settlement[]; connecte
     })
     return () => events.close()
   }, [])
-  return { sales, settlements, connected }
+  return { sales, settlements, channels, connected }
 }

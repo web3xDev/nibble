@@ -55,7 +55,7 @@ function showingPhases(signer: Signer, update: Dispatch<SetStateAction<Notice | 
 
 export function App() {
   const { demo, failed } = useDemo()
-  const { sales, settlements, connected } = useSales()
+  const { sales, settlements, channels, connected } = useSales()
   const [signer, setSigner] = useState<Signer | null>(null)
   const [mine, setMine] = useState<string>()
   /** After a reload, until the wallet from before is back. */
@@ -425,12 +425,14 @@ export function App() {
           {!isNew && (
             <>
               <Payments
+                agents={agents.map(({ address }) => address)}
                 sales={ours}
-                settlement={settlements.find(({ agent }) => agents.some(({ address }) => address === agent))}
-                hasAgents={agents.length > 0}
+                settlements={settlements}
+                channels={channels}
                 isLoading={!snapshot || !connected}
                 connected={connected}
                 merchant={demo?.merchant.name ?? 'the merchant'}
+                price={price}
                 describe={(agent) => ({ name: nameOf(agent), kind: kindOf(agent) })}
               />
               {(snapshot || !signer) && (
