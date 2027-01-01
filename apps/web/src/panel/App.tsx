@@ -431,7 +431,6 @@ export function App() {
                 channels={channels}
                 isLoading={!snapshot || !connected}
                 connected={connected}
-                merchant={demo?.merchant.name ?? 'the merchant'}
                 price={price}
                 describe={(agent) => ({ name: nameOf(agent), kind: kindOf(agent) })}
               />

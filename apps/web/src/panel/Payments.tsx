@@ -20,12 +20,11 @@ type Props = {
   /** It is not known yet whether there are payments. */
   isLoading: boolean
   connected: boolean
-  merchant: string
   price: string
   describe: (agent: string) => { name: string; kind: Kind }
 }
 
-export function Payments({ agents, sales, settlements, channels, isLoading: isWaiting, connected, merchant, price, describe }: Props) {
+export function Payments({ agents, sales, settlements, channels, isLoading: isWaiting, connected, price, describe }: Props) {
   const [now, setNow] = useState(Date.now())
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1_000)
@@ -64,7 +63,7 @@ export function Payments({ agents, sales, settlements, channels, isLoading: isWa
         </ul>
       ) : rows.length === 0 ? (
         <p className="border-t-[1.5px] border-line py-6 text-soft">
-          No payments yet. {agents.length > 0 ? `They show up here as soon as an agent pays ${merchant}.` : 'Add an agent first.'}
+          No payments yet. {agents.length > 0 ? 'They show up here as soon as an agent pays.' : 'Add an agent first.'}
         </p>
       ) : (
         <ul>

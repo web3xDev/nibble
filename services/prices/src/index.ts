@@ -66,7 +66,7 @@ export function createPriceService(options: Omit<MerchantOptions, 'onEvent' | 'c
 
   app.get('/', (c) =>
     c.json({
-      name: 'Nibble Prices',
+      name: 'Crypto price API (demo)',
       description: 'Live crypto prices from Coinbase, paid per quote from an MPP channel.',
       endpoint: '/v1/prices/:pair',
       pairs: PAIRS,
