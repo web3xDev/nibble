@@ -21,7 +21,7 @@ It runs on **Stellar testnet**. It has not been professionally audited, so do no
 
 - **A stolen key cannot reach the deposit.** The vault contract on Stellar enforces the rules, not the app or the SDK. All a thief can take from the vault is that agent's yield, within its daily limit and only at merchants you approved, until you stop it. [See a stolen key fail](https://stellar.expert/explorer/testnet/tx/5a0d4b839f44d59a00dc63db7f850f1ad78397d996882cbfb6376d0d2a087ef8).
 - **Budgets refill themselves.** The live demo's three agents pay with real interest from [Blend](https://www.blend.capital)'s testnet pool.
-- **Tiny payments make sense.** A payment is a signature, so 0.001 USDC per request works. [251 payments, one transaction](https://stellar.expert/explorer/testnet/tx/e736a5f6043fa12ac2ad9f56c3bc7823ed724a9081fed922e3b8931a3a52a81c).
+- **Tiny payments over MPP.** Agents pay through channels of the [Machine Payments Protocol](https://github.com/stellar/stellar-mpp-sdk) on Stellar. Each payment is a signature, not a transaction, so 0.001 USDC per request makes sense. [251 payments, one transaction](https://stellar.expert/explorer/testnet/tx/e736a5f6043fa12ac2ad9f56c3bc7823ed724a9081fed922e3b8931a3a52a81c).
 - **One sentence to set up.** Paste it into Claude Code and approve the budget. Works over MCP too.
 - **Tested like an attacker would.** 83 contract tests with 6,000 random and hostile steps, and 168 deliberate bugs that the tests have to catch. [More about the tests](docs/guide.md#repository-and-tests).
 
@@ -41,7 +41,7 @@ flowchart LR
 
 Whenever money leaves the vault for an agent, the contract checks that it is yield, within the daily limit, and for a merchant you approved.
 
-Payments run over Stellar's [MPP channels](https://github.com/stellar/stellar-mpp-sdk): the agent signs each one, and the merchant collects many at once. Nibble takes 5% of the yield, never of the deposit.
+The agent signs each payment, and the merchant collects many at once. Nibble takes 5% of the yield, never of the deposit.
 
 ## Use it
 
