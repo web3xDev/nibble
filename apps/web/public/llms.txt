@@ -5,7 +5,7 @@
 - It runs on Stellar testnet, so the money is not real. It has not been professionally audited.
 - The owner gives each agent a share of the yield, a daily limit and a list of merchants it can pay. The vault contract enforces these rules.
 - Agents pay per request over MPP, the Machine Payments Protocol. Each payment is a signature, and the merchant collects many in one transaction.
-- The demo vault earns real testnet yield from Blend. Vaults opened in the app earn simulated yield: 4% a year, sped up 300 times.
+- The demo vault earns real testnet yield from Blend. For the hackathon, vaults opened in the app earn simulated yield: 4% a year, sped up 300 times, so that a new agent can pay within minutes.
 - Nibble takes 5% of the yield, never of the deposit.
 
 ## For agents
