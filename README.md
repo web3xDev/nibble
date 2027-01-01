@@ -68,7 +68,7 @@ const api = merchant.sell('0.001', answer)
 
 The [guide](docs/guide.md) has the installation and complete examples.
 
-## Run it
+## How to run
 
 You need [Node.js](https://nodejs.org) 22.18 or newer. No wallet, keys or tokens.
 
