@@ -6,6 +6,10 @@ Today, an agent that pays needs a funded wallet. The money in it earns nothing, 
 
 Nibble is payment infrastructure for AI agents on Stellar. You deposit USDC once and it earns yield. Your agents pay for APIs and data with that yield only, so their budget refills itself. The deposit stays yours to withdraw, and agents can never touch it.
 
+**An example:** at 5% a year, 1,000 USDC would pay for about 47,500 requests a year at 0.001 USDC each. You would still have your 1,000 USDC.
+
+**[Watch the one-minute video](https://www.youtube.com/watch?v=NAqJpa242c4)** · **[SDK on npm](https://www.npmjs.com/package/nibble-sdk)**
+
 **[Open the app](https://trynibble.xyz/app/)** and choose a vault:
 
 - **Demo vault:** watch three agents pay for live crypto data with real testnet yield. No wallet needed.
@@ -33,7 +37,7 @@ flowchart LR
     Agent -- "3. asks to spend" --> Vault
     Vault -- "4. yield only" --> Channel["Payment channel"]
     Agent -- "5. signed payment per request" --> Merchant
-    Merchant -- "6. collects once" --> Channel
+    Merchant -- "6. collects many at once" --> Channel
     Channel -- "7. unspent yield" --> Vault
 ```
 
