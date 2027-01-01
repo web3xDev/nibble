@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react'
-import { version } from '../../../../packages/nibble-sdk/package.json'
 import { CopyLine } from '../shared/CopyLine.tsx'
 import { Acorn, Pet } from '../shared/Pet.tsx'
 import { Sentence } from '../shared/Sentence.tsx'
@@ -7,8 +6,7 @@ import { Snippet } from '../shared/Snippet.tsx'
 import { Stall } from '../shared/Stall.tsx'
 import { GUIDE } from '../shared/links.ts'
 
-/** The website serves the SDK itself. */
-const INSTALL = `npm install ${location.origin}/nibble-sdk-${version}.tgz`
+const INSTALL = 'npm install nibble-sdk'
 
 const SELL = `const merchant = new Merchant({
   secret, token, store,
