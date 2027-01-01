@@ -59,7 +59,7 @@ MUTATIONS = [
     ("collects on a timer", MERCHANT, "setInterval(() => void this.watch(), WATCH_MS)", "setInterval(() => {}, WATCH_MS)"),
     ("stops payments while collecting", MERCHANT, "{ ...record, closing: true }", "{ ...record }"),
     ("keeps unpaid channels", MERCHANT, "    } else if (!closed) {\n      return null\n", ""),
-    ("reports what was collected", MERCHANT, "hash ? BigInt(due!.amount) : withdrawn", "BigInt(due?.amount ?? 0)"),
+    ("reports what was collected", MERCHANT, "hash ? BigInt(due!.amount) - withdrawn : withdrawn", "BigInt(due?.amount ?? 0)"),
     ("collects when asked for a closing channel", MERCHANT, "if (!session.closing) void this.#close(session).catch(logCloseFailure)", ""),
     ("collects closing channels", MERCHANT, "if (session.state.closing || latched || idle)", "if (latched || idle)"),
     ("collects idle channels", MERCHANT, "latched || idle)", "latched)"),
@@ -85,7 +85,7 @@ def check(mutation):
     with tempfile.TemporaryDirectory() as temporary:
         copy = Path(temporary) / "nibble"
         copy.mkdir()
-        for part in ("packages", "services", "package.json", "node_modules"):
+        for part in ("packages", "services", "apps", "deployments", "package.json", "node_modules"):
             source = ROOT / part
             if source.is_dir():
                 # Workspace links are relative, so they resolve inside the copy.

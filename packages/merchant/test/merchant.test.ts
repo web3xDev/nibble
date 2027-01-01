@@ -261,9 +261,12 @@ test('asking to close while the first payments arrive does not make them free', 
 })
 
 test('a channel without payments can still be used after a close request', async () => {
+  const events: string[] = []
+  merchant = openShop({ onEvent: ({ type }) => events.push(type) })
   const agent = customer()
   await ask(agent.channel)
   assert.deepEqual(await (await askToClose(agent)).json(), { hash: null })
+  assert.ok(!events.includes('closed'), 'a channel that stays open is not announced as closed')
   assert.equal((await pay(agent)).paid, true)
 })
 
