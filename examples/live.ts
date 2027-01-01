@@ -73,7 +73,7 @@ app.get('/demo', (c) =>
   c.json({
     vault: state.vault,
     agents: agents.map(({ name, account }) => ({ name, address: account.address })),
-    merchant: { name: 'Nibble Prices', address: shop.address, price: PRICE },
+    merchant: { name: 'Crypto price API (demo)', address: shop.address, price: PRICE },
   }),
 )
 app.get('/app', (c) => c.redirect('/app/'))
