@@ -22,6 +22,7 @@ export const CHANNEL_HEADER = 'X-Channel'
 const REFRESH_MS = 5_000
 const IDLE_REFRESH_MS = 30_000
 const WATCH_MS = 10_000
+const COLLECT_RETRY_MS = 60_000
 const CLOSE_REQUEST_TTL_MS = 60_000
 const CHANNELS_KEY = 'nibble:channels'
 
@@ -42,6 +43,8 @@ export type MerchantOptions = {
   minRefundWait?: number
   /** Channels without payments for this long are collected and closed. */
   idleMs?: number
+  /** Collects from a channel once it owes this much, and leaves it open for more payments. */
+  collectAt?: string
   network?: Network
   onEvent?: (event: MerchantEvent) => void
 }
@@ -49,6 +52,8 @@ export type MerchantOptions = {
 export type MerchantEvent =
   | { type: 'opened'; channel: string; funder: string; key: string; deposit: string }
   | { type: 'paid'; channel: string; key: string; amount: string; total: string }
+  /** Money was collected from a channel that stays open. */
+  | { type: 'collected'; channel: string; key: string; collected: string; hash: string }
   | { type: 'closed'; channel: string; key: string; collected: string; hash: string | null }
 
 /** What an agent has to know before it can pay. Sent with every refusal. */
@@ -82,6 +87,9 @@ type Session = {
   paidAt: number
   payments: ReturnType<typeof createPayments>
   closing?: Promise<string | null>
+  collecting?: Promise<void>
+  /** Collecting failed, so it waits until then before it tries again. */
+  collectAfter?: number
 }
 
 /** What the MPP SDK stores for the latest payment of a channel. */
@@ -98,8 +106,9 @@ class Rejected extends Error {}
  */
 export class Merchant {
   readonly address: string
-  readonly #options: Required<Omit<MerchantOptions, 'onEvent'>> & Pick<MerchantOptions, 'onEvent'>
+  readonly #options: Required<Omit<MerchantOptions, 'onEvent' | 'collectAt'>> & Pick<MerchantOptions, 'onEvent'>
   readonly #keypair: Keypair
+  readonly #collectAt: bigint | undefined
   readonly #sessions = new Map<string, Promise<Session>>()
   #watcher: NodeJS.Timeout | undefined
 
@@ -114,6 +123,7 @@ export class Merchant {
       ...options,
       challengeSecret: options.challengeSecret ?? deriveChallengeSecret(this.#keypair),
     }
+    this.#collectAt = options.collectAt === undefined ? undefined : toUnits(options.collectAt)
     this.address = this.#keypair.publicKey()
   }
 
@@ -195,6 +205,7 @@ export class Merchant {
     session.paidAt = Date.now()
     const total = await this.#signed(address)
     this.#emit({ type: 'paid', channel: address, key: session.state.key, amount: price, total: fromUnits(total) })
+    if (this.#isDue(session, total)) void this.#collect(session).catch(logCloseFailure)
     return { paid: true, channel: address, payer: session.state.key, respond: (response) => result.withReceipt(response) }
   }
 
@@ -243,17 +254,18 @@ export class Merchant {
     const latched = await this.#isLatched(address)
     const idle = Date.now() - session.paidAt > this.#options.idleMs && (await this.#signed(address)) > 0n
     if (session.state.closing || latched || idle) await this.#close(session)
+    else if (this.#isDue(session, await this.#signed(address))) await this.#collect(session)
   }
 
   /** Channels this merchant is serving right now. */
-  async channels(): Promise<{ channel: string; key: string; deposit: string; signed: string }[]> {
+  async channels(): Promise<{ channel: string; key: string; deposit: string; signed: string; collected: string }[]> {
     const results = await Promise.allSettled(this.#sessions.values())
     const sessions = results.flatMap((r) => (r.status === 'fulfilled' && !r.value.closing ? [r.value] : []))
     const open = await Promise.all(
       sessions.map(async ({ address, state }) => {
         if (await this.#isLatched(address)) return []
         const signed = fromUnits(await this.#signed(address))
-        return [{ channel: address, key: state.key, deposit: fromUnits(state.deposit), signed }]
+        return [{ channel: address, key: state.key, deposit: fromUnits(state.deposit), signed, collected: fromUnits(state.withdrawn) }]
       }),
     )
     return open.flat()
@@ -310,7 +322,9 @@ export class Merchant {
     if (Date.now() - session.checkedAt < maxAgeMs) return
     const state = await readChannel(this.#options.network, session.address)
     if (!state) throw new Error(`Channel ${session.address} disappeared`)
-    session.state = state
+    // A server that is a little behind must not make collected money look owed again.
+    const withdrawn = state.withdrawn > session.state.withdrawn ? state.withdrawn : session.state.withdrawn
+    session.state = { ...state, withdrawn }
     session.checkedAt = Date.now()
   }
 
@@ -328,9 +342,39 @@ export class Merchant {
     return (await this.#options.store.get(`stellar:channel:cumulative:${address}`))?.closing === true
   }
 
+  #isDue({ state, closing, collectAfter = 0 }: Session, signed: bigint): boolean {
+    return this.#collectAt !== undefined && !closing && Date.now() >= collectAfter && signed - state.withdrawn >= this.#collectAt
+  }
+
+  /** Collects what is owed so far. The channel stays open, so the agent can go on paying meanwhile. */
+  #collect(session: Session): Promise<void> {
+    session.collecting ??= this.#collectNow(session)
+      .catch((error) => {
+        session.collectAfter = Date.now() + COLLECT_RETRY_MS
+        throw error
+      })
+      .finally(() => delete session.collecting)
+    return session.collecting
+  }
+
+  async #collectNow(session: Session): Promise<void> {
+    const { address } = session
+    const { network, store, secret } = this.#options
+    // A transaction from before a restart may have collected already.
+    await this.#refresh(session, 0)
+    const { state } = session
+    const due: SignedTotal | null = await store.get(`stellar:channel:cumulative:${address}`)
+    if (!due || due.closing) return
+    const total = BigInt(due.amount)
+    if (!this.#isDue(session, total)) return
+    const { hash } = await send(network, keypairSigner(secret, network), address, 'settle', signedArgs(due))
+    session.state = { ...session.state, withdrawn: total }
+    this.#emit({ type: 'collected', channel: address, key: state.key, collected: fromUnits(total - state.withdrawn), hash })
+  }
+
   /**
    * Collects the signed total and closes the channel. Safe to call twice.
-   * Returns null without closing when there is nothing to collect.
+   * Returns null without closing when nothing was ever signed.
    */
   #close(session: Session): Promise<string | null> {
     session.closing ??= this.#closeNow(session).finally(() => delete session.closing)
@@ -340,6 +384,8 @@ export class Merchant {
   async #closeNow(session: Session): Promise<string | null> {
     const { address } = session
     const { network, store, secret } = this.#options
+    // One after the other, so that the same payments are not reported twice.
+    await session.collecting?.catch(logCloseFailure)
     await this.#refresh(session, 0)
 
     // Latches and reads in one step, so no payment can slip in between. A channel
@@ -354,9 +400,9 @@ export class Merchant {
     const unpaid = due !== null && BigInt(due.amount) > withdrawn
     let hash: string | null = null
     // Even after the waiting period, the money can be collected until it is refunded.
-    if (unpaid && deposit > withdrawn) {
-      const args = [arg.i128(BigInt(due.amount)), arg.bytes(Buffer.from(due.signature, 'hex'))]
-      const sent = await send(network, keypairSigner(secret, network), address, 'close', args)
+    // Without anything to collect, closing still gives the agent its unspent yield back.
+    if (due && (unpaid ? deposit > withdrawn : !closed)) {
+      const sent = await send(network, keypairSigner(secret, network), address, 'close', signedArgs(due))
       hash = sent.hash
     } else if (!closed) {
       return null
@@ -370,7 +416,7 @@ export class Merchant {
     }))
     // Someone may still ask about a channel that was collected and announced before.
     if (hash || unpaid || !due) {
-      const collected = fromUnits(hash ? BigInt(due!.amount) : withdrawn)
+      const collected = fromUnits(hash ? BigInt(due!.amount) - withdrawn : withdrawn)
       this.#emit({ type: 'closed', channel: address, key: session.state.key, collected, hash })
     }
     return hash
@@ -379,6 +425,10 @@ export class Merchant {
   #emit(event: MerchantEvent): void {
     this.#options.onEvent?.(event)
   }
+}
+
+function signedArgs({ amount, signature }: SignedTotal) {
+  return [arg.i128(BigInt(amount)), arg.bytes(Buffer.from(signature, 'hex'))]
 }
 
 function createPayments(options: {

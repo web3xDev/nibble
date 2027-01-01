@@ -10,7 +10,7 @@ export type Demo = {
 }
 
 /** A payment channel that the merchant has not collected from yet. */
-export type Channel = { channel: string; key: string; signed: string }
+export type Channel = { channel: string; key: string; signed: string; collected: string }
 
 const MAX_SALES = 200
 
@@ -43,7 +43,7 @@ export const saleKey = (sale: Sale) => `${sale.at}-${sale.id}`
 export function waitingPayments(channels: Channel[], agent: string, price: string): number {
   return channels
     .filter(({ key }) => key === agent)
-    .reduce((sum, { signed }) => sum + Number(toUnits(signed) / toUnits(price)), 0)
+    .reduce((sum, { signed, collected }) => sum + Number((toUnits(signed) - toUnits(collected)) / toUnits(price)), 0)
 }
 
 /** Payments as the merchant accepts them, newest first. They never appear on-chain one by one, only when the merchant settles. */
@@ -61,7 +61,7 @@ export function useSales(): { sales: Sale[]; settlements: Settlement[]; channels
       if (response?.ok) setChannels((await response.json()) as Channel[])
     }
     // These arrive as they happen and are not repeated. The regular ping makes up for a request that failed.
-    for (const type of ['ping', 'opened', 'paid', 'closed']) events.addEventListener(type, () => void loadChannels())
+    for (const type of ['ping', 'opened', 'paid', 'collected', 'closed']) events.addEventListener(type, () => void loadChannels())
     events.onerror = () => setConnected(false)
     events.addEventListener('sale', ({ data }: MessageEvent<string>) => {
       const sale = JSON.parse(data) as Sale

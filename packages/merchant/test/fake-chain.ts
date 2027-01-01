@@ -212,13 +212,14 @@ export class FakeChain {
       to: () => address(channel.recipient),
     }
     if (getters[method]) return getters[method]!()
-    if (method !== 'close') throw new Error(`Unexpected channel call ${method}`)
+    if (method !== 'close' && method !== 'settle') throw new Error(`Unexpected channel call ${method}`)
     const [total, signature] = args as [bigint, Uint8Array]
     const message = commitment(this.#addressOf(channel), total)
     if (!Keypair.fromPublicKey(channel.key).verify(message, Buffer.from(signature))) throw new Error('bad signature')
     const due = total - channel.withdrawn
     if (due > channel.balance) throw contractError(10)
-    if (commit) Object.assign(channel, { withdrawn: total, balance: channel.balance - due, closesAt: LEDGER })
+    if (commit) Object.assign(channel, { withdrawn: total, balance: channel.balance - due })
+    if (commit && method === 'close') channel.closesAt = LEDGER
     return nothing
   }
 

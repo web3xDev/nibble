@@ -6,7 +6,7 @@ import { ago } from './format.ts'
 import { Acorn, BACKDROP, Pet, type Kind } from '../shared/Pet.tsx'
 
 const SHOWN = 6
-/** More do not fit in a row. The demo's agents have their payments collected after as many. */
+/** The merchant collects after this many payments, so a full row is about to be emptied. */
 const ACORNS = 25
 /** Every row is equally high, so that nothing below the list moves. */
 const ROW = 'flex h-37 items-center gap-3 border-t-[1.5px] border-line sm:h-28 sm:gap-4'
@@ -70,8 +70,9 @@ export function Payments({ agents, sales, settlements, channels, isLoading: isWa
         <ul>
           {rows.map(({ agent, sale, settlement, waiting }) => {
             const { name, kind } = describe(agent)
-            // The merchant stops counting a channel once it starts to collect.
-            const isCollecting = waiting === 0 && sale !== undefined && sale.at > (settlement?.at ?? 0)
+            // The merchant stops counting a channel once it starts to close it.
+            const isClosing = waiting === 0 && sale !== undefined && sale.at > (settlement?.at ?? 0)
+            const isCollecting = waiting >= ACORNS || isClosing
             return (
               <li key={agent} className={ROW}>
                 <div className={`size-14 shrink-0 overflow-hidden rounded-2xl sm:size-16 ${BACKDROP[kind]}`}>
@@ -87,7 +88,7 @@ export function Payments({ agents, sales, settlements, channels, isLoading: isWa
                   </div>
                   <div className="my-1.5 flex h-6 items-center justify-between gap-3">
                     <Acorns waiting={waiting} />
-                    <b className="shrink-0 text-[15px] font-semibold">{isCollecting ? 'Collecting…' : `${waiting} ${waiting === 1 ? 'payment' : 'payments'}`}</b>
+                    <b className="shrink-0 text-[15px] font-semibold">{isCollecting ? 'Collecting…' : waiting === 0 ? 'All collected' : `${waiting} ${waiting === 1 ? 'payment' : 'payments'}`}</b>
                   </div>
                   <small className="block text-sm text-soft">
                     {settlement ? (

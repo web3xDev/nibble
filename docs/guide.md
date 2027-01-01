@@ -82,7 +82,7 @@ export const handle = merchant.sell('0.001', () => Response.json({ answer: 42 })
 
 The secret key stays on your server. It signs the transactions that collect your payments and pays their fees. Use a separate account for this, not your main wallet: whoever gets into the server can take what is in it.
 
-`handle` takes a `Request` and returns a `Response`, so it fits frameworks such as Hono and Next.js. If you use a router, also send `POST /channels/close` to it, so that agents can close their channels. The answer is prepared before the payment is taken, so it should only read and not change anything. For full control, use `merchant.charge`, as the [price service](../services/prices/src/index.ts) does.
+`handle` takes a `Request` and returns a `Response`, so it fits frameworks such as Hono and Next.js. If you use a router, also send `POST /channels/close` to it, so that agents can close their channels. Payments are collected when an agent has not paid for 10 minutes. With `collectAt: '0.025'`, they are also collected whenever an agent owes that much. The answer is prepared before the payment is taken, so it should only read and not change anything. For full control, use `merchant.charge`, as the [price service](../services/prices/src/index.ts) does.
 
 ## Run a vault from code
 
