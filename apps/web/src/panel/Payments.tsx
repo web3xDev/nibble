@@ -81,7 +81,7 @@ export function Payments({ agents, sales, settlements, channels, isLoading: isWa
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="line-clamp-2 sm:line-clamp-1">
                       <b className="font-semibold">{name}</b>
-                      {sale && ` bought the ${sale.item} price`}
+                      {sale && ` bought the ${sale.item}`}
                     </span>
                     {sale && <small className="shrink-0 text-sm text-soft">{ago(sale.at, now)}</small>}
                   </div>

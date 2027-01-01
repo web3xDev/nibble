@@ -1,6 +1,6 @@
 /**
  * Keeps a demo running on testnet: a vault that lends its principal out on Blend,
- * three agents that buy live prices, the price service, and the website that shows
+ * three agents that buy live crypto data, the service that sells it, and the website that shows
  * them. The first start creates the accounts and the vault. Later starts reuse them.
  *
  * With NIBBLE_YIELD=simulated, or when Blend's faucet does not pay, the vault earns
@@ -14,7 +14,7 @@ import { Hono } from 'hono'
 import { BudgetExhaustedError, connectAgent } from '@nibble/agent'
 import { Vault, createVault, fromUnits, toUnits } from '@nibble/core'
 import { sqliteStore } from '@nibble/core/store'
-import { PAIRS, PRICE, createPriceService } from '@nibble/prices'
+import { PRICE, createPriceService } from '@nibble/prices'
 import {
   accountFrom,
   balanceOf,
@@ -29,14 +29,14 @@ import {
 } from './testnet.ts'
 
 /**
- * How often each agent buys a price, and what its owner allows it. Together they
+ * What each agent buys and how often, and what its owner allows it. Together they
  * spend less than Blend pays on testnet, so their budgets grow.
  */
 const AGENTS = [
   // Buys often enough to reach its limit every day, which shows the panel's warning.
-  { name: 'Trader', weightBps: 4_500, dailyLimit: '1.5', everyMs: 45_000 },
-  { name: 'Researcher', weightBps: 3_500, dailyLimit: '5', everyMs: 70_000 },
-  { name: 'Scout', weightBps: 2_000, dailyLimit: '5', everyMs: 110_000 },
+  { name: 'Trader', weightBps: 4_500, dailyLimit: '1.5', everyMs: 45_000, buys: ['prices/BTC-USD', 'prices/ETH-USD', 'stellar/xlm-usdc'] },
+  { name: 'Researcher', weightBps: 3_500, dailyLimit: '5', everyMs: 70_000, buys: ['stellar/usdc-supply', 'prices/BTC-USD', 'stellar/fee'] },
+  { name: 'Scout', weightBps: 2_000, dailyLimit: '5', everyMs: 110_000, buys: ['stellar/fee', 'prices/XLM-USD'] },
 ]
 /** Much more would earn little: the more a Blend pool holds, the lower its rate. */
 const BLEND_PRINCIPAL = toUnits('30000')
@@ -73,7 +73,7 @@ app.get('/demo', (c) =>
   c.json({
     vault: state.vault,
     agents: agents.map(({ name, account }) => ({ name, address: account.address })),
-    merchant: { name: 'Crypto price API (demo)', address: shop.address, price: PRICE },
+    merchant: { name: 'Crypto data API (demo)', address: shop.address, price: PRICE },
   }),
 )
 app.get('/app', (c) => c.redirect('/app/'))
@@ -97,7 +97,7 @@ if (source === 'blend') void growPrincipal()
 // In a container this is the first process, which ignores SIGTERM unless it is handled.
 process.once('SIGTERM', () => process.exit(0))
 
-async function shopForever({ name, account, everyMs }: (typeof agents)[number]): Promise<never> {
+async function shopForever({ name, account, everyMs, buys }: (typeof agents)[number]): Promise<never> {
   const agent = connectAgent({
     vault: state.vault,
     secret: account.secret,
@@ -110,8 +110,8 @@ async function shopForever({ name, account, everyMs }: (typeof agents)[number]):
   let resting = false
   for (let i = 0; ; i++) {
     try {
-      const response = await agent.fetch(`${server.url}/v1/prices/${PAIRS[i % PAIRS.length]}`)
-      if (!response.ok) throw new Error(`The price service answered ${response.status}`)
+      const response = await agent.fetch(`${server.url}/v1/${buys[i % buys.length]}`)
+      if (!response.ok) throw new Error(`The shop answered ${response.status}`)
       resting = false
       // A little irregular, like real use.
       await sleep(everyMs * (0.7 + Math.random() * 0.6))
