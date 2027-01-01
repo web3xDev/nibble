@@ -6,12 +6,12 @@ Today, an agent that pays needs a funded wallet. The money in it earns nothing, 
 
 Nibble is payment infrastructure for AI agents on Stellar. You deposit USDC once and it earns yield. Your agents pay for APIs and data with that yield only, so their budget refills itself. The deposit stays yours to withdraw, and agents can never touch it.
 
-**[Open the app](https://clever-enjoyment-production-1b29dbdc.up.railway.app/app/)** and choose a vault:
+**[Open the app](https://trynibble.xyz/app/)** and choose a vault:
 
 - **Demo vault:** watch three agents pay for live prices with real testnet yield. No wallet needed.
 - **Your vault:** connect a Stellar testnet wallet, get free test USDC and give your own agent a budget. Its yield is simulated: 4% a year, sped up 300 times, so that your agent can pay right away.
 
-[![A rabbit, a hedgehog and a squirrel look over the words: Your agents pay their own bills](apps/web/public/card.png)](https://clever-enjoyment-production-1b29dbdc.up.railway.app)
+[![A rabbit, a hedgehog and a squirrel look over the words: Your agents pay their own bills](apps/web/public/card.png)](https://trynibble.xyz)
 
 It runs on **Stellar testnet**. It has not been professionally audited, so do not use it with real money.
 
@@ -45,7 +45,7 @@ The agent signs each payment, and the merchant collects many at once. Nibble tak
 
 **Give an agent a budget.** Paste this into Claude Code or a similar agent, and it sends you a link to approve:
 
-> Read https://clever-enjoyment-production-1b29dbdc.up.railway.app/skill.md and set up Nibble for me.
+> Read https://trynibble.xyz/skill.md and set up Nibble for me.
 
 For agents without a command line, there is an [MCP server](docs/guide.md#give-an-agent-a-budget) that does the same.
 
