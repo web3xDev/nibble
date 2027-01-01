@@ -8,7 +8,7 @@ Nibble is payment infrastructure for AI agents on Stellar. You deposit USDC once
 
 **An example:** at 5% a year, 1,000 USDC would pay for about 47,500 requests a year at 0.001 USDC each. You would still have your 1,000 USDC.
 
-**[Watch the one-minute video](https://www.youtube.com/watch?v=NAqJpa242c4)** · **[SDK on npm](https://www.npmjs.com/package/nibble-sdk)**
+**[Website](https://trynibble.xyz)** · **[Watch the one-minute video](https://www.youtube.com/watch?v=NAqJpa242c4)** · **[SDK on npm](https://www.npmjs.com/package/nibble-sdk)**
 
 **[Open the app](https://trynibble.xyz/app/)** and choose a vault:
 
