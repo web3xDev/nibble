@@ -99,7 +99,6 @@ In about a minute and a half, two agents buy live prices on testnet, a stolen ke
 - Nibble protects the deposit from agents, not from losses in the yield source or bugs in a contract.
 - OpenZeppelin's `Ownable` and `Pausable` come from a pinned commit after the audited 0.8.0 release, which does not support Soroban SDK 30.
 - With a real wallet, the app has been tried with Varial only.
-- `nibble-sdk` is not on npm yet. The website serves it, built from this repository.
 
 [All limits in detail](docs/guide.md#limits-in-detail)
 
