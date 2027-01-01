@@ -17,12 +17,12 @@ No code needed. Give this sentence to an agent that can run commands, such as Cl
 
 > Read https://…/skill.md and set up Nibble for me.
 
-[The file](../apps/web/public/skill.md) tells the agent how to use the [`nibble-sdk`](../packages/nibble-sdk) package. It makes its own account and sends you a link. You open the link, connect your wallet and approve its budget. The agent then finds your vault by itself. Its secret key never leaves its computer. `npx -y https://clever-enjoyment-production-1b29dbdc.up.railway.app/nibble-sdk-0.1.0.tgz mcp` offers the same as MCP tools.
+[The file](../apps/web/public/skill.md) tells the agent how to use the [`nibble-sdk`](../packages/nibble-sdk) package. It makes its own account and sends you a link. You open the link, connect your wallet and approve its budget. The agent then finds your vault by itself. Its secret key never leaves its computer. `npx -y https://trynibble.xyz/nibble-sdk-0.1.0.tgz mcp` offers the same as MCP tools.
 
 ## Install the SDK
 
 ```bash
-npm install https://clever-enjoyment-production-1b29dbdc.up.railway.app/nibble-sdk-0.1.0.tgz
+npm install https://trynibble.xyz/nibble-sdk-0.1.0.tgz
 ```
 
 Before you start, prepare the accounts:

@@ -7,23 +7,23 @@ Your agents pay their own bills. The owner deposits USDC on Stellar, and agents 
 No code needed. The agent runs:
 
 ```bash
-npx -y https://clever-enjoyment-production-1b29dbdc.up.railway.app/nibble-sdk-0.1.0.tgz status
+npx -y https://trynibble.xyz/nibble-sdk-0.1.0.tgz status
 ```
 
 It makes its own account, whose key stays in `~/.nibble`, and shows its address. Once its owner has added that address in the Nibble app, the agent finds its vault by itself and can buy things. If the app made the key, `setup --key-file .env` takes it from there first.
 
 ```bash
-npx -y https://clever-enjoyment-production-1b29dbdc.up.railway.app/nibble-sdk-0.1.0.tgz fetch https://shop.example/v1/quote
+npx -y https://trynibble.xyz/nibble-sdk-0.1.0.tgz fetch https://shop.example/v1/quote
 ```
 
-For agents without a command line, `npx -y https://clever-enjoyment-production-1b29dbdc.up.railway.app/nibble-sdk-0.1.0.tgz mcp` offers the same as MCP tools.
+For agents without a command line, `npx -y https://trynibble.xyz/nibble-sdk-0.1.0.tgz mcp` offers the same as MCP tools.
 
 The agent can pay only the accounts its owner approved, up to its daily limit and at most 0.01 USDC per request. The vault's contract enforces the first two.
 
 ## In your own code
 
 ```bash
-npm install https://clever-enjoyment-production-1b29dbdc.up.railway.app/nibble-sdk-0.1.0.tgz
+npm install https://trynibble.xyz/nibble-sdk-0.1.0.tgz
 ```
 
 An agent gets a `fetch` that pays when it has to. Its key is `AGENT_SECRET`, from the environment or a `.env` file:
