@@ -11,9 +11,7 @@ Nibble is payment infrastructure for AI agents on Stellar. You deposit USDC once
 - **Demo vault:** watch three agents pay for live prices with real testnet yield. No wallet needed.
 - **Your vault:** connect a Stellar testnet wallet, get free test USDC and give your own agent a budget. Its yield is simulated: 4% a year, sped up 300 times, so that your agent can pay right away.
 
-New to Nibble? The [website](https://clever-enjoyment-production-1b29dbdc.up.railway.app) explains it in a minute.
-
-[![A rabbit, a hedgehog and a squirrel look over the words: Your agents pay their own bills](apps/web/public/card.png)](https://clever-enjoyment-production-1b29dbdc.up.railway.app/app/)
+[![A rabbit, a hedgehog and a squirrel look over the words: Your agents pay their own bills](apps/web/public/card.png)](https://clever-enjoyment-production-1b29dbdc.up.railway.app)
 
 It runs on **Stellar testnet**. It has not been professionally audited, so do not use it with real money.
 
