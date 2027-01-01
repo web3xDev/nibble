@@ -58,7 +58,7 @@ function Body({ wallet, owned, hasVault, state, funds, busy, ...on }: Props) {
       {state.unallocated >= 100_000n && (
         <div className="mt-1 flex flex-wrap items-center justify-between gap-3 border-t-[1.5px] border-[#d3dfcd] pt-4">
           <p className="text-[15px]">
-            Unused yield
+            Unallocated yield
             <b className="block font-semibold">{money(state.unallocated)} USDC</b>
           </p>
           <Button disabled={!!busy} working={busy === 'claim' && 'Sending…'} onClick={on.onClaim}>Send to wallet</Button>
