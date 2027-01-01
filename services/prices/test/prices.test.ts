@@ -7,8 +7,8 @@ import { createPriceService, settlementOf } from '../src/index.ts'
 
 const realFetch = globalThis.fetch
 after(() => void (globalThis.fetch = realFetch))
-let coinbase: () => Response
-globalThis.fetch = (async () => coinbase()) as typeof fetch
+let source: () => Response
+globalThis.fetch = (async () => source()) as typeof fetch
 
 const { app, merchant } = createPriceService({
   secret: Keypair.random().secret(),
@@ -18,20 +18,20 @@ const { app, merchant } = createPriceService({
 })
 
 test('nobody is asked to pay when there is no price', async () => {
-  coinbase = () => new Response('down', { status: 500 })
+  source = () => new Response('down', { status: 500 })
   assert.equal((await app.request('/v1/prices/BTC-USD')).status, 503)
   assert.equal((await app.request('/v1/prices/DOGE-USD')).status, 404)
 })
 
 test('a price is only given for a payment', async () => {
-  coinbase = () => Response.json({ data: { amount: '123.45' } })
+  source = () => Response.json({ data: { amount: '123.45' } })
   const response = await app.request('/v1/prices/ETH-USD')
   assert.equal(response.status, 402)
   assert.doesNotMatch(await response.text(), /123\.45/)
 })
 
 test('the live feed names the agent and what it bought, also to someone who joins later', async () => {
-  coinbase = () => Response.json({ data: { amount: '123.45' } })
+  source = () => Response.json({ data: { amount: '123.45' } })
   const payer = Keypair.random().publicKey()
   const charge = merchant.charge
   merchant.charge = async () => ({ paid: true, channel: randomContract(), payer, respond: (response) => response })
@@ -45,11 +45,52 @@ test('the live feed names the agent and what it bought, also to someone who join
   assert.match(text, /^event: sale$/m)
   const sale = JSON.parse(/^data: (.*)$/m.exec(text)![1]!)
   assert.ok(sale.at >= before && sale.at <= Date.now())
-  assert.deepEqual({ ...sale, at: 0 }, { type: 'sale', id: 1, agent: payer, item: 'XLM-USD', price: '0.001', at: 0 })
+  assert.deepEqual({ ...sale, at: 0 }, { type: 'sale', id: 1, agent: payer, item: 'XLM-USD price', price: '0.001', at: 0 })
+})
+
+/** Answers of every source in one. */
+const ANSWERS = {
+  data: { amount: '123.45' },
+  last_ledger: '7',
+  fee_charged: { p50: '100' },
+  bids: [{ price: '0.1' }],
+  asks: [{ price: '0.2' }],
+  _embedded: { records: [{ balances: { authorized: '10.5', unauthorized: '0.0000001' }, contracts_amount: '2', liquidity_pools_amount: '3', claimable_balances_amount: '4' }] },
+}
+
+test('everything that is offered asks for a payment first', async () => {
+  source = () => Response.json(ANSWERS)
+  const { endpoints } = (await (await app.request('/')).json()) as { endpoints: string[] }
+  assert.equal(endpoints.length, 6)
+  for (const endpoint of endpoints) assert.equal((await app.request(endpoint)).status, 402, endpoint)
+  assert.equal((await app.request('/v1/prices/btc-usd')).status, 402)
+  assert.equal((await app.request('/v1/stellar/other')).status, 404)
+})
+
+test('the data from Stellar is read correctly, and never made up', async () => {
+  const charge = merchant.charge
+  merchant.charge = async () => ({ paid: true, channel: randomContract(), payer: 'G', respond: (response) => response })
+  const buy = async (name: string) => {
+    // Answers are kept for a second.
+    await new Promise((resolve) => setTimeout(resolve, 1_010))
+    const response = await app.request(`/v1/stellar/${name}`)
+    const { at, ...rest } = (await response.json()) as Record<string, unknown>
+    return { status: response.status, ...rest }
+  }
+  try {
+    source = () => Response.json(ANSWERS)
+    assert.deepEqual(await buy('fee'), { status: 200, fee: '100', unit: 'stroops', ledger: 7, source: 'stellar' })
+    assert.deepEqual(await buy('xlm-usdc'), { status: 200, pair: 'XLM-USDC', bid: '0.1', ask: '0.2', source: 'stellar' })
+    assert.deepEqual(await buy('usdc-supply'), { status: 200, asset: 'USDC', supply: '19.5000001', source: 'stellar' })
+    source = () => Response.json({ bids: [], asks: [], _embedded: { records: [] } })
+    for (const name of ['fee', 'xlm-usdc', 'usdc-supply']) assert.equal((await buy(name)).status, 503, name)
+  } finally {
+    merchant.charge = charge
+  }
 })
 
 test('a refused payment does not reach the live feed', async () => {
-  coinbase = () => Response.json({ data: { amount: '123.45' } })
+  source = () => Response.json({ data: { amount: '123.45' } })
   const read = async () => {
     const reader = (await app.request('/events')).body!.getReader()
     const text = new TextDecoder().decode((await reader.read()).value)

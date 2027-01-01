@@ -3,9 +3,17 @@ import { Merchant, type MerchantEvent, type MerchantOptions } from '@nibble/merc
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { streamSSE } from 'hono/streaming'
-import { spotPrice } from './coinbase.ts'
+import { dexPrice, networkFee, spotPrice, usdcSupply } from './sources.ts'
 
-export const PAIRS = ['BTC-USD', 'ETH-USD', 'XLM-USD'] as const
+type Product = { path: string; item: string; lookUp: () => Promise<object> }
+
+/** Everything that is for sale. Each answer costs the same. */
+const PRODUCTS: Product[] = [
+  ...['BTC-USD', 'ETH-USD', 'XLM-USD'].map((pair) => ({ path: `prices/${pair}`, item: `${pair} price`, lookUp: () => spotPrice(pair) })),
+  { path: 'stellar/fee', item: 'Stellar network fee', lookUp: networkFee },
+  { path: 'stellar/xlm-usdc', item: 'XLM price on Stellar’s DEX', lookUp: dexPrice },
+  { path: 'stellar/usdc-supply', item: 'USDC supply on Stellar', lookUp: usdcSupply },
+]
 export const PRICE = '0.001'
 
 /** An agent's payments are collected after this many, or once it has not paid for three minutes. */
@@ -33,7 +41,7 @@ export function settlementOf(event: MerchantEvent, at: number): Settlement | nul
   return { type: 'settled', agent: event.key, collected: event.collected, payments, hash: event.hash, at }
 }
 
-/** Sells live crypto prices, one payment per quote. */
+/** Sells live crypto data, one payment per answer. */
 export function createPriceService(options: Omit<MerchantOptions, 'onEvent' | 'closePath' | 'idleMs' | 'collectAt'>) {
   const listeners = new Set<(event: FeedEvent) => void>()
   const sales: Sale[] = []
@@ -66,29 +74,29 @@ export function createPriceService(options: Omit<MerchantOptions, 'onEvent' | 'c
 
   app.get('/', (c) =>
     c.json({
-      name: 'Crypto price API (demo)',
-      description: 'Live crypto prices from Coinbase, paid per quote from an MPP channel.',
-      endpoint: '/v1/prices/:pair',
-      pairs: PAIRS,
+      name: 'Crypto data API (demo)',
+      description: 'Crypto prices from Coinbase and live data from Stellar’s main network, paid per answer from an MPP channel.',
+      endpoints: PRODUCTS.map(({ path }) => `/v1/${path}`),
       price: PRICE,
       recipient: merchant.address,
       token: options.token,
     }),
   )
 
-  app.get('/v1/prices/:pair', async (c) => {
-    const pair = PAIRS.find((known) => known === c.req.param('pair').toUpperCase())
-    if (!pair) return c.json({ error: 'unknown_pair', pairs: PAIRS }, 404)
-    // Look the price up first, so that nobody pays when Coinbase is down.
-    const quote = await spotPrice(pair).catch(() => null)
-    if (!quote) return c.json({ error: 'source_unavailable' }, 503)
+  app.get('/v1/:kind/:name', async (c) => {
+    const path = `${c.req.param('kind')}/${c.req.param('name')}`.toLowerCase()
+    const product = PRODUCTS.find((known) => known.path.toLowerCase() === path)
+    if (!product) return c.json({ error: 'unknown_product', endpoints: PRODUCTS.map((known) => `/v1/${known.path}`) }, 404)
+    // Look the answer up first, so that nobody pays when its source is down.
+    const answer = await product.lookUp().catch(() => null)
+    if (!answer) return c.json({ error: 'source_unavailable' }, 503)
     const payment = await merchant.charge(c.req.raw, PRICE)
     if (!payment.paid) return payment.response
-    const sale: Sale = { type: 'sale', id: ++sold, agent: payment.payer, item: pair, price: PRICE, at: Date.now() }
+    const sale: Sale = { type: 'sale', id: ++sold, agent: payment.payer, item: product.item, price: PRICE, at: Date.now() }
     sales.push(sale)
     if (sales.length > RECENT_SALES) sales.shift()
     emit(sale)
-    return payment.respond(Response.json(quote))
+    return payment.respond(Response.json(answer))
   })
 
   app.post('/channels/close', (c) => merchant.handleClose(c.req.raw))

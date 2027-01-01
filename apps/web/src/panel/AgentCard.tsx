@@ -51,7 +51,7 @@ export function AgentCard({ agent, name, kind, price, merchantName, status, wide
             )}
           </div>
         </div>
-        <p className="text-[15px] text-soft">Only pays: {agent ? agent.merchants.map(merchantName).join(', ') || 'nobody yet' : <Blank>Crypto price API (demo)</Blank>}</p>
+        <p className="text-[15px] text-soft">Only pays: {agent ? agent.merchants.map(merchantName).join(', ') || 'nobody yet' : <Blank>Crypto data API (demo)</Blank>}</p>
         {agent && controls && (
           <div className="mt-auto grid gap-2">
             {!agent.active && agent.openChannels > 0 && (

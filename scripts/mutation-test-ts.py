@@ -71,7 +71,7 @@ MUTATIONS = [
     ("enough fee", NETWORK, "fee: MAX_INCLUSION_FEE", "fee: '100'"),
     ("known recipients", AGENT, "merchants && merchants[origin] !== terms.recipient", "false"),
     ("no needless top-up", AGENT, "state && total + (signed ? 0n : price) <= state.deposit", "false"),
-    ("price before payment", PRICES, "if (!quote) return", "if (false) return"),
+    ("price before payment", PRICES, "if (!answer) return", "if (false) return"),
     ("close request signature", MERCHANT, "!verifies(session.state.key, message, signature)", "false"),
     ("close request age", MERCHANT, "if (!fresh || ", "if ("),
     ("channel balance", CHANNEL, "deposit: withdrawn + balance", "deposit: balance"),
