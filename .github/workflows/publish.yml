@@ -1,0 +1,29 @@
+name: Publish the SDK
+
+# Started by hand from the Actions tab.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # Lets npm show which commit the package was built from.
+  id-token: write
+
+jobs:
+  npm:
+    name: nibble-sdk on npm
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm publish -w nibble-sdk --access public --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
