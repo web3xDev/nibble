@@ -49,7 +49,7 @@ export function Payments({ agents, sales, settlements, channels, isLoading: isWa
         <h2 className="text-[26px]">Live payments</h2>
         <p className="mt-1 text-soft">
           {connected || isLoading
-            ? `Each acorn is a payment of ${price} USDC. An agent’s acorns are collected together, in one Stellar transaction.`
+            ? 'Each acorn is an MPP payment. Many are collected in one Stellar transaction.'
             : 'Connecting to the merchant…'}
         </p>
       </div>
