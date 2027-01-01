@@ -93,6 +93,10 @@ In about a minute and a half, two agents buy live prices on testnet, a stolen ke
 
 [What is in each folder, and how to run the tests](docs/guide.md#repository-and-tests)
 
+## What's next
+
+Today the demo agents buy prices and Stellar data. Next, the same budget could pay for compute, the agent's own hosting and structured data: any API that takes MPP channel payments.
+
 ## Good to know
 
 - The live demo's vault earns real interest, but on testnet. `npm run demo` and the vaults you open in the app use **simulated yield** and worthless tokens.
