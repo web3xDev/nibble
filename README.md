@@ -97,6 +97,8 @@ In about a minute and a half, two agents buy live prices on testnet, a stolen ke
 
 Today the demo agents buy prices and Stellar data. Next, the same budget could pay for compute, the agent's own hosting and structured data: any API that takes MPP channel payments.
 
+We also want more yield sources, such as DeFindex, and shared vaults, where a team funds its agents together. A vault already talks to its yield source through [one small interface](contracts/interface/src/lib.rs), so a new source doesn't change the vault.
+
 ## Good to know
 
 - The live demo's vault earns real interest, but on testnet. `npm run demo` and the vaults you open in the app use **simulated yield** and worthless tokens.
