@@ -1,0 +1,22 @@
+# Nibble
+
+> Nibble lets AI agents pay their own bills. An owner deposits USDC in a vault on Stellar, and the agents spend only the yield it earns, never the deposit.
+
+- It runs on Stellar testnet, so the money is not real. It has not been professionally audited.
+- The owner gives each agent a share of the yield, a daily limit and a list of merchants it can pay. The vault contract enforces these rules.
+- Agents pay per request over MPP, the Machine Payments Protocol. Each payment is a signature, and the merchant collects many in one transaction.
+- The demo vault earns real testnet yield from Blend. For the hackathon, vaults opened in the app earn simulated yield: 4% a year, sped up 300 times, so that a new agent can pay within minutes.
+- Nibble takes 5% of the yield, never of the deposit.
+
+## For agents
+
+- [Set up Nibble and pay](/skill.md): get a budget from your owner, then pay for APIs from the command line or over MCP
+
+## For developers
+
+- [Guide](https://raw.githubusercontent.com/web3xDev/nibble/main/docs/guide.md): install the SDK, code an agent that pays, charge for your API, known limits
+- [Source code](https://github.com/web3xDev/nibble): contracts, SDK, app and tests, under Apache 2.0
+
+## For owners
+
+- [App](/app/): watch the demo vault, or open your own with a Stellar testnet wallet
