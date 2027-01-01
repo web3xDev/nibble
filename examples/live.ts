@@ -42,8 +42,8 @@ const AGENTS = [
 const BLEND_PRINCIPAL = toUnits('30000')
 const SIMULATED_PRINCIPAL = toUnits('50000')
 const RETRY_MS = 60_000
-/** An agent closes its channel after this many payments, so the shop collects them on Stellar. */
-const PAYMENTS_PER_CHANNEL = 25
+/** An agent closes its channel after 25 payments, so the shop collects them in one transaction on Stellar. */
+const CHANNEL_SIZE = toUnits(PRICE) * 25n
 
 type Source = 'blend' | 'demo'
 type State = { vault: string; owner: string; shop: string; challengeSecret: string; agents: string[] }
@@ -103,22 +103,19 @@ async function shopForever({ name, account, everyMs }: (typeof agents)[number]):
     secret: account.secret,
     maxPrice: PRICE,
     // Exactly what the payments need. Money that comes back still counts towards the daily limit.
-    channelSize: fromUnits(toUnits(PRICE) * BigInt(PAYMENTS_PER_CHANNEL)),
+    channelSize: fromUnits(CHANNEL_SIZE),
     merchants: { [server.url]: shop.address },
     store: sqliteStore(join(directory, `${name.toLowerCase()}.db`)),
   })
   let resting = false
-  // The first channel closes early, so that there is a transaction to look at soon after a start.
-  let paymentsLeft = 3
   for (let i = 0; ; i++) {
     try {
       const response = await agent.fetch(`${server.url}/v1/prices/${PAIRS[i % PAIRS.length]}`)
       if (!response.ok) throw new Error(`The price service answered ${response.status}`)
       resting = false
-      if (--paymentsLeft <= 0) {
-        await agent.close(server.url)
-        paymentsLeft = PAYMENTS_PER_CHANNEL
-      }
+      // The shop knows what the channel holds, also after a restart.
+      const channel = (await merchant.channels()).find(({ key }) => key === account.address)
+      if (channel && toUnits(channel.signed) >= CHANNEL_SIZE) await agent.close(server.url)
       // A little irregular, like real use.
       await sleep(everyMs * (0.7 + Math.random() * 0.6))
     } catch (error) {
